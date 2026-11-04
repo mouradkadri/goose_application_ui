@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { hfAuthHeaders } from '@/lib/backend-auth'
+import { proxyHeaders } from '@/lib/backend-auth'
 
 export async function POST(request: NextRequest) {
   const backendUrl = process.env.BACKEND_URL
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   try {
     upstream = await fetch(`${backendUrl}/find-jobs/stream/`, {
       method: 'POST',
-      headers: hfAuthHeaders(),
+      headers: proxyHeaders(request),
       body: formData,
     })
   } catch (err) {

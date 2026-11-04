@@ -388,17 +388,6 @@ function LoadingStep({
       ? { label: prefs.location, country_code: prefs.country_code, remote: false }
       : null
 
-    // Store resume text so workspace AI features work without re-uploading
-    const fd = new FormData()
-    fd.append('resume_file', resumeFile)
-    fetch('/api/resume', { method: 'POST', body: fd })
-      .then(r => r.ok ? r.json() : null)
-      .then(d => {
-        if (d?.resume_text) resumeStore.add(resumeFile.name, d.resume_text)
-        if (d?.session_id) sessionStore.setId(d.session_id)
-      })
-      .catch(() => {})
-
     startStream(resumeFile, locationPrefs, {
       onStep: (msg) => setLogs((prev) => [...prev, msg]),
       onDone: (rawJobs, count) => {
@@ -554,6 +543,20 @@ export default function OnboardingPage() {
 
   const updatePrefs = (p: Partial<Prefs>) => setPrefs((prev) => ({ ...prev, ...p }))
 
+  // Pre-upload the resume as soon as the file is selected so it's ready before the stream starts
+  const handleFileSelected = useCallback((file: File) => {
+    setResumeFile(file)
+    const fd = new FormData()
+    fd.append('resume_file', file)
+    fetch('/api/resume', { method: 'POST', body: fd })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d?.resume_text) resumeStore.add(file.name, d.resume_text)
+        if (d?.session_id) sessionStore.setId(d.session_id)
+      })
+      .catch(() => {})
+  }, [])
+
   const handleSearchComplete = useCallback((count: number, jobs: unknown[]) => {
     setJobCount(count)
     setFoundJobs(jobs)
@@ -568,7 +571,7 @@ export default function OnboardingPage() {
     if (foundJobs.length > 0) {
       localStorage.setItem("gj_onboarding_jobs", JSON.stringify(foundJobs))
     }
-    window.location.href = "/"
+    window.location.href = "/workspace"
   }
 
   return (
@@ -591,10 +594,10 @@ export default function OnboardingPage() {
         {step === 2 && (
           <UploadStep
             onNext={(file) => {
-              setResumeFile(file)
+              handleFileSelected(file)
               setStep(3)
             }}
-            onFileSelected={setResumeFile}
+            onFileSelected={handleFileSelected}
           />
         )}
 

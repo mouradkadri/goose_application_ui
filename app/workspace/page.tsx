@@ -21,6 +21,7 @@ import { SettingsPanel } from "@/components/settings-panel"
 import { DigestNudge } from "@/components/digest-nudge"
 import { DiscoverPanel } from "@/components/discover-panel"
 import { PipelineChart } from "@/components/pipeline-chart"
+import { GooseLoader } from "@/components/goose-loader"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
@@ -706,7 +707,7 @@ export default function WorkspacePage() {
     .slice(0, 8)
   const followUpJobs    = jobs.filter(j => j.followUpAt && j.followUpAt <= today && ['applied', 'interview'].includes(j.status))
 
-  if (!authChecked) return null
+  if (!authChecked) return <GooseLoader variant="page" />
 
   return (
     <div className="h-screen flex overflow-hidden bg-paper">
@@ -1767,7 +1768,7 @@ export default function WorkspacePage() {
                         if (group.length === 0) return null
                         return (
                           <div key={status}>
-                            <div className={cn("flex items-center gap-2 px-3 py-2 rounded-xl mb-3 border", headerBg, headerBorder)}>
+                            <div className={cn("flex items-center gap-2 px-3 py-2 rounded-md mb-3 border", headerBg, headerBorder)}>
                               <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", dotColor)} />
                               <span className={cn("text-[12px] font-bold uppercase tracking-wider", headerText)}>{label}</span>
                               <span className={cn("text-[11px] font-semibold px-1.5 py-0.5 rounded-md ml-1 border", headerBg, headerText, headerBorder)}>

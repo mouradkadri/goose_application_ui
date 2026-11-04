@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { hfAuthHeaders } from '@/lib/backend-auth'
+import { proxyHeaders } from '@/lib/backend-auth'
 
 // POST /api/generate/outreach/ → /generate/outreach/
 export async function POST(request: NextRequest) {
@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json()
   const upstream = await fetch(`${backendUrl}/generate/outreach/`, {
     method: 'POST',
-    headers: hfAuthHeaders({ 'Content-Type': 'application/json' }),
+    headers: proxyHeaders(request, { 'Content-Type': 'application/json' }),
     body: JSON.stringify(body),
   })
   const text = await upstream.text()

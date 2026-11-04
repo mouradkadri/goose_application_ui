@@ -92,6 +92,12 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-3">
             <Link
+              href="/pricing"
+              className="text-[13px] text-stone hover:text-ink transition-colors font-medium"
+            >
+              Pricing
+            </Link>
+            <Link
               href="/login"
               className="text-[13px] text-stone hover:text-ink transition-colors font-medium"
             >

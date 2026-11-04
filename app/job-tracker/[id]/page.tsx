@@ -8,7 +8,8 @@ import { copilotStore } from "@/lib/copilot-store"
 import { masterResume } from "@/lib/master-resume"
 import { JobCopilotPanel } from "@/components/job-copilot-panel"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, ExternalLink, Loader2 } from "lucide-react"
+import { ArrowLeft, ExternalLink } from "lucide-react"
+import { GooseLoader } from "@/components/goose-loader"
 
 export default function JobDetailPage() {
   const params = useParams()
@@ -45,11 +46,7 @@ export default function JobDetailPage() {
   }, [job, router])
 
   if (!ready) {
-    return (
-      <div className="h-screen bg-paper flex items-center justify-center">
-        <Loader2 className="h-5 w-5 animate-spin text-stone/50" />
-      </div>
-    )
+    return <GooseLoader variant="page" />
   }
 
   if (!job) {

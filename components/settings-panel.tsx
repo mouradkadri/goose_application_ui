@@ -16,7 +16,7 @@ import { searchSessions } from "@/lib/search-sessions"
 import {
   Download, Trash2, Save, MapPin, CheckCircle2, Target, Mail,
   X, Send, Plus, Clock, AlertTriangle, BriefcaseBusiness,
-  BarChart3, Inbox,
+  BarChart3, Inbox, Zap, CreditCard, Loader2,
 } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
@@ -77,6 +77,15 @@ export function SettingsPanel({ jobs, onClearWorkspace }: SettingsPanelProps) {
   const [exportSessionId, setExportSessionId] = useState<string>('all')
   const sessions = searchSessions.getAll()
 
+  // ── Plan & Billing ────────────────────────────────────────────────────────
+  const [usage, setUsage] = useState<{
+    plan?: string
+    authenticated?: boolean
+    generations?: { used: number; limit: number | null }
+    searches?: { used: number; limit: number | null }
+  } | null>(null)
+  const [billingLoading, setBillingLoading] = useState(false)
+
   // ── Daily Digest ──────────────────────────────────────────────────────────
   const [digest, setDigest] = useState<DigestPrefs | null>(null)
   const [digestSaved, setDigestSaved] = useState(false)
@@ -102,6 +111,11 @@ export function SettingsPanel({ jobs, onClearWorkspace }: SettingsPanelProps) {
       .then(r => r.ok ? r.json() : null)
       .then(data => { if (data) setDigest(data) })
       .catch(() => {})
+
+    fetch('/api/billing/usage', { credentials: 'include' })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (data) setUsage(data) })
+      .catch(() => {})
   }, [])
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -117,6 +131,46 @@ export function SettingsPanel({ jobs, onClearWorkspace }: SettingsPanelProps) {
     localStorage.setItem("gj_weekly_goal", String(weeklyGoal))
     setGoalSaved(true)
     setTimeout(() => setGoalSaved(false), 2000)
+  }
+
+  const startUpgrade = async () => {
+    setBillingLoading(true)
+    try {
+      const res = await fetch('/api/billing/checkout-session', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          success_url: `${window.location.origin}/billing/success`,
+          cancel_url: `${window.location.origin}/billing/cancel`,
+        }),
+      })
+      if (!res.ok) {
+        window.location.href = '/pricing'
+        return
+      }
+      const data = await res.json() as { checkout_url?: string }
+      window.location.href = data.checkout_url || '/pricing'
+    } catch {
+      window.location.href = '/pricing'
+    } finally {
+      setBillingLoading(false)
+    }
+  }
+
+  const openPortal = async () => {
+    setBillingLoading(true)
+    try {
+      const res = await fetch('/api/billing/portal-session', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ return_url: window.location.href }),
+      })
+      const data = await res.json() as { portal_url?: string }
+      if (data.portal_url) window.location.href = data.portal_url
+    } catch { /* ignore */ }
+    finally { setBillingLoading(false) }
   }
 
   const saveDigest = async () => {
@@ -596,7 +650,118 @@ export function SettingsPanel({ jobs, onClearWorkspace }: SettingsPanelProps) {
           )}
         </SettingsCard>
 
-        {/* ── 4. Danger Zone ────────────────────────────────────────────── */}
+        {/* ── 4. Plan & Billing ─────────────────────────────────────────── */}
+        <SettingsCard
+          icon={<CreditCard className="h-4 w-4" />}
+          title="Plan & Billing"
+          description="Manage your subscription and view monthly usage."
+        >
+          {usage === null ? (
+            <div className="flex items-center gap-2 py-1">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-stone/60" />
+              <span className="text-[12px] text-stone/60">Loading…</span>
+            </div>
+          ) : !usage.authenticated ? (
+            <div className="space-y-2">
+              <p className="text-[13px] text-stone">Sign in to manage your plan.</p>
+              <a href="/login" className="inline-block text-[12px] text-brand-600 underline font-medium">
+                Log in →
+              </a>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <span className={cn(
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide",
+                  usage.plan === 'pro' || usage.plan === 'team'
+                    ? "bg-amber/15 text-amber border border-amber/30"
+                    : "bg-stone/10 text-stone border border-stone/20",
+                )}>
+                  {usage.plan === 'pro' || usage.plan === 'team' ? (
+                    <><Zap className="h-3 w-3" /> {usage.plan}</>
+                  ) : (
+                    'Free'
+                  )}
+                </span>
+              </div>
+
+              {/* Usage meters — only shown on free plan */}
+              {usage.plan === 'free' && (usage.generations || usage.searches) && (
+                <div className="space-y-3">
+                  {usage.generations && (
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-stone">
+                        <span>AI generations this month</span>
+                        <span className="font-medium text-ink">
+                          {usage.generations.used} / {usage.generations.limit ?? '∞'}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-paper-2 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-brand-600 transition-all"
+                          style={{
+                            width: usage.generations.limit
+                              ? `${Math.min(100, (usage.generations.used / usage.generations.limit) * 100)}%`
+                              : '0%',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {usage.searches && (
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-stone">
+                        <span>Job searches this month</span>
+                        <span className="font-medium text-ink">
+                          {usage.searches.used} / {usage.searches.limit ?? '∞'}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-paper-2 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-brand-600 transition-all"
+                          style={{
+                            width: usage.searches.limit
+                              ? `${Math.min(100, (usage.searches.used / usage.searches.limit) * 100)}%`
+                              : '0%',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {usage.plan === 'free' ? (
+                <Button
+                  size="sm"
+                  disabled={billingLoading}
+                  onClick={startUpgrade}
+                  className="gap-1.5 text-[12px] h-8 bg-amber hover:bg-brand-300 text-[#13100a] font-semibold"
+                >
+                  {billingLoading
+                    ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</>
+                    : <><Zap className="h-3.5 w-3.5" /> Upgrade to Pro</>
+                  }
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={billingLoading}
+                  onClick={openPortal}
+                  className="gap-1.5 text-[12px] h-8"
+                >
+                  {billingLoading
+                    ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</>
+                    : <><CreditCard className="h-3.5 w-3.5" /> Manage billing</>
+                  }
+                </Button>
+              )}
+            </div>
+          )}
+        </SettingsCard>
+
+        {/* ── 5. Danger Zone ────────────────────────────────────────────── */}
         <SettingsCard
           icon={<AlertTriangle className="h-4 w-4" />}
           title="Danger Zone"

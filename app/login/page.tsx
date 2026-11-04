@@ -195,9 +195,16 @@ export default function LoginPage() {
           Don&apos;t have an account? Register →
         </Link>
 
+        <Link
+          href="/forgot-password"
+          className="mt-2 text-[12px] text-leather-ink-faint hover:text-leather-ink-soft/60 transition-colors"
+        >
+          Forgot your password?
+        </Link>
+
         <a
           href="/enter"
-          className="mt-3 text-[12px] text-leather-ink-faint hover:text-leather-ink-soft/60 transition-colors"
+          className="mt-2 text-[12px] text-leather-ink-faint hover:text-leather-ink-soft/60 transition-colors"
         >
           Have an access code?
         </a>

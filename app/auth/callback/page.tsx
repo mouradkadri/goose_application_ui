@@ -1,9 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Loader2 } from "lucide-react"
-import { Suspense } from "react"
+import { GooseLoader } from "@/components/goose-loader"
 
 function CallbackInner() {
   const router = useRouter()
@@ -38,28 +37,22 @@ function CallbackInner() {
       })
   }, [params, router])
 
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4"
-      style={{ backgroundColor: "#1e1912" }}>
-      {status === "loading" ? (
-        <>
-          <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
-          <p className="text-leather-ink-soft text-sm">Signing you in…</p>
-        </>
-      ) : (
-        <p className="text-clay text-sm">Something went wrong. Redirecting…</p>
-      )}
-    </div>
-  )
+  if (status === "error") {
+    return (
+      <GooseLoader
+        variant="cover"
+        message="Something went wrong."
+        sub="Redirecting you back…"
+      />
+    )
+  }
+
+  return <GooseLoader variant="cover" message="Signing you in…" />
 }
 
 export default function AuthCallback() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#1e1912" }}>
-        <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
-      </div>
-    }>
+    <Suspense fallback={<GooseLoader variant="cover" />}>
       <CallbackInner />
     </Suspense>
   )

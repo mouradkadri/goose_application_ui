@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { hfAuthHeaders } from '@/lib/backend-auth'
+import { proxyHeaders } from '@/lib/backend-auth'
 
 const backend = () => {
   const url = process.env.BACKEND_URL
@@ -12,7 +12,9 @@ export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData()
     const sessionId = request.headers.get('x-session-id')
-    const headers = hfAuthHeaders(sessionId ? { 'x-session-id': sessionId } : {})
+    const extra: Record<string, string> = {}
+    if (sessionId) extra['x-session-id'] = sessionId
+    const headers = proxyHeaders(request, extra)
 
     const upstream = await fetch(`${backend()}/resume/upload/`, {
       method: 'POST',
@@ -31,9 +33,10 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const sessionId = request.headers.get('x-session-id')
-    if (!sessionId) return NextResponse.json({ error: 'No session' }, { status: 400 })
+    const extra: Record<string, string> = {}
+    if (sessionId) extra['x-session-id'] = sessionId
     const upstream = await fetch(`${backend()}/resume/active/`, {
-      headers: hfAuthHeaders({ 'x-session-id': sessionId }),
+      headers: proxyHeaders(request, extra),
     })
     const text = await upstream.text()
     if (!upstream.ok) return NextResponse.json({ error: text }, { status: upstream.status })

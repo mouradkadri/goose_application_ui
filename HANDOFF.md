@@ -1,6 +1,6 @@
 # GooseJobs — Session Handoff
 
-_Last updated: 2026-09-27._
+_Last updated: 2026-10-31._
 
 ## How to run
 
@@ -76,24 +76,69 @@ Two auth paths coexist:
 
 ## TODO — remaining phases
 
+### 🔴 Theme switch (new — 2026-10-31)
+User wants to move away from vibe-coded/AI-slop visual defaults. Research done; pick one and apply.
+
+**Recommended picks (warm, professional, SaaS-appropriate):**
+- **Claude theme** — closest to current Field Guide palette; amber/taupe, literary headers. Start here.
+  → `ui.shadcn.com/themes` → search "Claude" → copy CSS variable block
+- **TweakCN** — visual real-time editor; best for fine-tuning to exact `#e8933a` amber.
+  → `tweakcn.com` → pick Solar Dusk or Claude as base → export → paste into `globals.css`
+- **Identity Forge** — full design kit with semantic tokens + DESIGN.md + font pairing (69 free kits).
+  → `identityforge.io/kits`
+
+**Other sources explored (all free, Tailwind v4):**
+- 21st.dev community: 623+ themes at `21st.dev/community/themes`
+- Shadcnblocks: 11 free brand-inspired themes at `shadcnblocks.com/themes`
+- Shadcndesign: 12 hand-crafted at `shadcndesign.com/themes`
+- Nodlume generator: 40 palettes + 67 font pairings at `nodlume.dev/theme-generator`
+
+**How to apply:** replace the `:root` CSS variable block in `app/globals.css`. Keep existing font imports (IBM Plex Sans + Bricolage Grotesque) — better than most theme defaults. Keep all anti-slop rules from the design system memory.
+
+**Scope:** `globals.css` only (30 min task). No component changes needed — all components already use CSS vars.
+
+- [ ] Pick a theme from sources above
+- [ ] Paste CSS variables into `app/globals.css` (replace `:root` block)
+- [ ] Verify dark mode (`[data-theme="dark"]` or `.dark` selector still works)
+- [ ] Spot-check: landing page, workspace, onboarding, job cards
+
+---
+
+### ✅ Pricing page (done — 2026-11-04)
+`app/pricing/page.tsx` live. Free vs Pro tier cards, FAQ strip, "Join Pro waitlist" mailto CTA.
+"Pricing" link added to landing page nav.
+
+- [ ] Add upgrade CTA in workspace settings panel (links to `/pricing`)
+
+---
+
 ### 🔴 SMTP setup (immediate, manual)
 Replace `<paste-app-password-here>` in `.env.local` with the Gmail App Password for `mourad46327@gmail.com`.
 
-### 🔴 Phase 3 — remaining JWT work
-The JWT endpoints exist but the existing data endpoints (`/jobs/`, `/resume/`, `/generate/*`, `/find-jobs/stream/`) still use the old `x-session-id` header path. Full Phase 3 requires:
-- [ ] Repoint `Resume` and `SavedJob` FK from `session_id` → `user_id` (Alembic migration)
-- [ ] All data endpoints check `get_current_user` and filter by `user_id`
-- [ ] Remove the `x-session-id` trust path (closes IDOR)
-- [ ] Frontend proxy routes forward `gj_token` cookie to backend instead of `x-session-id`
-- [ ] Rate limiting (slowapi) on auth + expensive endpoints
-- [ ] CORS locked to known origins (update `ALLOWED_ORIGINS` env var in backend)
-- [ ] Forgot-password flow (needs transactional email — see Phase 8)
+### ✅ Phase 3 — JWT auth (done — 2026-11-04)
+- ✅ All 6 `/generate/*` frontend proxy routes + `/find-jobs-stream/` + `/resume/` now forward the browser's `gj_token` cookie to the backend via `proxyHeaders()` in `lib/backend-auth.ts`
+- ✅ Resume IDOR fix: `/resume/upload/`, `/resume/active/`, `/resume/history/` now use `get_optional_user`; authenticated uploads set `user_id` on the row; reads filter by `user_id` when JWT present
+- ✅ Rate limiter already keyed by user_id when JWT present (was already implemented)
+- ✅ Forgot-password frontend: `app/forgot-password/page.tsx` + `app/reset-password/page.tsx` + login page "Forgot password?" link
+- ✅ proxy.ts: `/pricing`, `/forgot-password`, `/reset-password` added to PUBLIC_PREFIXES
 
-### 🟡 Phase 4 — Stripe billing
-- [ ] Stripe Products + Prices (free / pro tiers)
-- [ ] `/billing/{checkout-session, portal-session, webhook}` endpoints
-- [ ] Quota enforcement on `/find-jobs/` and `/generate/*`
-- [ ] Pricing page + upgrade CTA in workspace settings panel
+Remaining (lower priority):
+- [ ] `SavedJob.user_id` repoint — SavedJob endpoints still use session_id (OK for now; frontend uses localStorage, not server-side job storage)
+- [ ] CORS: set `ALLOWED_ORIGINS` env var in Modal secrets to your frontend domain (currently `*`)
+- [ ] Rate limiting on more endpoints if needed
+
+### ✅ Phase 4 — Stripe billing (done — 2026-11-04)
+- ✅ `job_finder/services/billing.py` — quota check, usage fetch, generation/search logging, Stripe helpers (all gracefully skip if `STRIPE_SECRET_KEY` unset)
+- ✅ `stripe>=6.0` added to `requirements.txt`
+- ✅ `/billing/usage` (GET), `/billing/checkout-session` (POST), `/billing/portal-session` (POST), `/billing/webhook` (POST) endpoints in `api.py`
+- ✅ Quota enforced on all 6 `/generate/*` endpoints (10 AI generations/month free) and both `/find-jobs/*` endpoints (5 searches/month free)
+- ✅ Fixed broken `get_optional_user` import — moved all auth_service imports to top-level in `api.py`
+- ✅ `app/api/billing/[...path]/route.ts` — Next.js proxy for billing endpoints
+- ✅ `app/billing/success/page.tsx` + `app/billing/cancel/page.tsx` — Stripe redirect pages
+- ✅ `/billing` added to `proxy.ts` PUBLIC_PREFIXES
+- ✅ "Plan & Billing" SettingsCard added to `components/settings-panel.tsx` — shows usage meters + Upgrade/Manage CTA
+
+**To activate Stripe:** set `STRIPE_SECRET_KEY`, `STRIPE_PRO_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` env vars. Until then, clicking "Upgrade to Pro" redirects to `/pricing` (graceful fallback).
 
 ### 🟡 Phase 5 — Feature build-out
 Existing generation endpoints (5A–5D) work but need Workstream L polish:
@@ -105,6 +150,8 @@ Existing generation endpoints (5A–5D) work but need Workstream L polish:
 - [ ] 5F Application Tracker + Success Predictor (needs Workstream D outcomes)
 - [ ] 5G Salary & Negotiation Coach (needs salary data + citations)
 - [ ] 5H Skill-Building Recommender
+- **⚠️ Interview prep UI is marked "coming soon" — ship it or remove the placeholder** (makes product feel unfinished)
+- [ ] Per-job notes field (text area for recruiter calls, feedback, next steps)
 
 ### 🟡 Phase 6 — Data flywheel & performance
 - [ ] Background job queue (Celery/RQ + Redis) for long searches
@@ -120,9 +167,12 @@ Existing generation endpoints (5A–5D) work but need Workstream L polish:
 
 ### 🟡 Phase 8 — SaaS polish
 - [ ] Transactional email (Resend/Postmark) for verify-email + password reset
+- [ ] Onboarding email sequence — day 1 "get started" nudge, day 3 "upload your resume" reminder (no tool yet; Resend or similar needed)
 - [ ] `package.json` name → "goosejobs" (currently "my-v0-project")
 - [ ] OG image for social sharing
 - [ ] Privacy-friendly analytics (PostHog)
+- [ ] Digest failure alert — email user when their nightly digest errors (currently silent)
+- [ ] CSV export for all tracked jobs + application history
 
 ---
 
