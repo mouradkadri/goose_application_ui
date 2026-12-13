@@ -1,0 +1,178 @@
+/*
+ * GooseJobs hero tokens (Tailwind v4).
+ * Import once from your global CSS:  @import "./components/goosejobs/goosejobs-hero.css";
+ * Colors map to the app's existing tokens; the headline font comes from next/font (fraunces.ts).
+ */
+@theme inline {
+  --color-gj-ink: var(--ink);
+  --color-gj-paper: var(--paper);
+  --color-gj-cream: #fbeed3;
+  --color-gj-muted: var(--stone);
+  --color-gj-line: var(--line);
+  --color-gj-accent: var(--brand-600);
+  --color-gj-accent-ink: var(--brand-700);
+  --color-gj-teal: var(--color-goose-teal);
+  --color-gj-teal-soft: var(--color-goose-teal-soft);
+
+  --animate-gj-marquee: gj-marquee 45s linear infinite;
+  --animate-gj-honk: gj-honk 7s ease-in-out infinite;
+  --animate-gj-in: gj-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-gj-fade: gj-fade 0.2s ease-out;
+  --animate-gj-banner: gj-banner 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes gj-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gj-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gj-banner {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* hide horizontal scrollbar on the mobile chapter rail */
+.gj-no-scrollbar {
+  scrollbar-width: none;
+}
+.gj-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* job-board slider */
+@keyframes gj-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* the goose honks every ~7s */
+@keyframes gj-honk {
+  0%,
+  62% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-8deg);
+  }
+  67% {
+    opacity: 1;
+    transform: scale(1.12) rotate(4deg);
+  }
+  71%,
+  86% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-4deg);
+  }
+}
+
+/* hero job-card streams: one evenly spaced column per side that drifts straight down
+   (a vertical marquee) and fades at the top and bottom of the lane */
+.gj-feed-lane {
+  /* long fade at the top so cards dissolve before they reach the nav */
+  mask-image: linear-gradient(180deg, transparent 0%, transparent 4%, #000 22%, #000 82%, transparent 100%);
+}
+.gj-feed-track {
+  animation: gj-feed-scroll 90s linear infinite;
+  will-change: transform;
+}
+.gj-feed-track--up {
+  animation-direction: reverse;
+  animation-duration: 110s;
+}
+@keyframes gj-feed-scroll {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gj-feed-track {
+    animation: none;
+    transform: translateY(72px);
+  }
+}
+
+/* GooseTrail: footprints stamp in with a squash, splash pool flicks mud and a ring */
+.gt-print {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+}
+.gt-print.on {
+  animation: gt-stamp 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+@keyframes gt-stamp {
+  0% { opacity: 0; transform: scale(1.55) rotate(-6deg); }
+  45% { opacity: 1; transform: scale(0.9) rotate(1deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+.gt-splash .gt-drop,
+.gt-splash .gt-ring {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.gt-splash.go .gt-drop {
+  animation: gt-drop 560ms cubic-bezier(0.15, 0.7, 0.35, 1) forwards;
+}
+.gt-splash.go .gt-ring {
+  animation: gt-ring 620ms ease-out forwards;
+}
+@keyframes gt-drop {
+  0% { opacity: 0.95; transform: translate(0, 0) scale(1); }
+  70% { opacity: 0.8; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.35); }
+}
+@keyframes gt-ring {
+  0% { opacity: 0.55; transform: scale(0.35); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+/* score anatomy ring: draws itself as it scrolls into view (static where unsupported) */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .gj-ring-draw {
+      stroke-dashoffset: 0;
+      animation: gj-ring-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+}
+@keyframes gj-ring-draw {
+  from { stroke-dashoffset: var(--gj-ring-len); }
+  to { stroke-dashoffset: 0; }
+}
+
+/* closing band: faded edge cards bob slowly */
+.gj-drift {
+  animation: gj-drift 7s ease-in-out infinite alternate;
+}
+@keyframes gj-drift {
+  from { transform: translateY(-8px); }
+  to { transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gj-drift { animation: none; }
+}

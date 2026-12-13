@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../components/goosejobs/goosejobs-hero.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -29,7 +30,7 @@
   --brand-300: #e6b172;
   --brand-400: #e8933a; /* signature amber — fills / active */
   --brand-500: #d97e22;
-  --brand-600: #b5641a; /* interactive text / links — AA on paper */
+  --brand-600: #a65716; /* buttons + links: white on it 5.2:1, on paper 5.0:1, on brand-50 4.8:1 (AA) */
   --brand-700: #8f4e17;
   --brand-800: #6b3b15;
   --brand-900: #4a2a11;
@@ -261,3 +262,40 @@
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #d9d0bd; border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: #b5a888; }
+
+/* ── Landing page: goose teal and sticker outlines ─────────────── */
+@theme inline {
+  --color-goose-teal: #a2bab3; /* from the logo */
+  --color-goose-teal-soft: #dde7e3;
+  --color-night: #222a3b; /* the one dark band (score section); same sky as the digest animation */
+}
+.landing h1, .landing h2, .landing .font-display {
+  font-variation-settings: "SOFT" 100;
+}
+.sticker {
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.sticker-btn {
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+}
+.sticker-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.sticker-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+/* the one landing-page grid: every section's content starts at the same left edge */
+@utility gj-container {
+  width: 100%;
+  max-width: 72rem; /* max-w-6xl */
+  margin-inline: auto;
+  padding-inline: 1.25rem; /* px-5 */
+}
+
+/* the two heading levels on the landing page; nothing else is a heading size */
+@utility gj-h2 {
+  @apply font-display text-[36px] font-bold leading-[1.04] tracking-[-0.025em] text-gj-ink sm:text-[46px] lg:text-[52px];
+}
+@utility gj-h3 {
+  @apply font-display text-[22px] font-bold leading-[1.2] tracking-[-0.015em];
+}
