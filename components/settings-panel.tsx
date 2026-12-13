@@ -773,12 +773,82 @@ export function SettingsPanel({ jobs, onClearWorkspace }: SettingsPanelProps) {
           </Button>
         </SettingsCard>
 
+        {/* ── 6. Delete account ─────────────────────────────────────────── */}
+        <SettingsCard
+          icon={<Trash2 className="h-4 w-4" />}
+          title="Delete account"
+          description="Permanently delete your account, resumes, saved jobs and digest settings."
+          danger
+        >
+          <DeleteAccount />
+        </SettingsCard>
+
       </div>
     </div>
   )
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
+
+/** Calls DELETE /auth/me (via the auth proxy), then clears this browser and goes home. */
+function DeleteAccount() {
+  const [confirm, setConfirm] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const onDelete = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const sid = localStorage.getItem("goosejobs_session_id")
+      const res = await fetch("/api/auth-backend/me", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", ...(sid ? { "x-session-id": sid } : {}) },
+        body: JSON.stringify({ confirm }),
+      })
+      if (res.status === 401) throw new Error("Sign in to delete your account.")
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(typeof body.detail === "string" ? body.detail : "Could not delete your account. Try again.")
+      }
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("goosejobs_") || k.startsWith("gj_"))
+        .forEach((k) => localStorage.removeItem(k))
+      window.location.href = "/?deleted=1"
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-[12px] leading-relaxed text-stone">
+        This can&apos;t be undone. If you&apos;re on Pro, cancel it in Billing first. Type <span className="font-semibold text-ink">DELETE</span> to confirm.
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          placeholder="DELETE"
+          aria-label="Type DELETE to confirm"
+          className="h-8 text-[12px] sm:max-w-[160px]"
+        />
+        <Button
+          variant="destructive"
+          size="sm"
+          className="h-8 gap-1.5 text-[12px]"
+          disabled={confirm !== "DELETE" || busy}
+          onClick={onDelete}
+        >
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+          Delete my account
+        </Button>
+      </div>
+      {error && <p className="text-[12px] text-red-600" role="alert">{error}</p>}
+    </div>
+  )
+}
 
 function SettingsCard({
   icon, title, description, danger, children,

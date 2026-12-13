@@ -22,6 +22,10 @@ async function handler(
   const cookieHeader = request.headers.get('cookie')
   if (cookieHeader) headers['cookie'] = cookieHeader
 
+  // DELETE /auth/me also removes data saved under this browser's anonymous session
+  const sessionId = request.headers.get('x-session-id')
+  if (sessionId) headers['x-session-id'] = sessionId
+
   let body: string | undefined
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     body = await request.text()

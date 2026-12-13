@@ -121,7 +121,7 @@ export default function PricingPage() {
             </ul>
 
             <a
-              href="mailto:kadriemna97@gmail.com?subject=GooseJobs%20Pro%20waitlist&body=Hi%2C%20I%27d%20like%20to%20join%20the%20Pro%20waitlist."
+              href="mailto:hello@goosejobs.app?subject=GooseJobs%20Pro%20waitlist&body=Hi%2C%20I%27d%20like%20to%20join%20the%20Pro%20waitlist."
               className="flex items-center justify-center gap-2 h-10 px-4 rounded-md bg-brand-600 hover:bg-brand-700 text-[13px] font-semibold text-white transition-colors"
             >
               <Zap className="h-3.5 w-3.5" />
@@ -169,6 +169,8 @@ export default function PricingPage() {
           <div className="flex items-center gap-5">
             <Link href="/" className="text-[12px] text-stone hover:text-ink transition-colors">Home</Link>
             <Link href="/login" className="text-[12px] text-stone hover:text-ink transition-colors">Sign in</Link>
+            <Link href="/tos" className="text-[12px] text-stone hover:text-ink transition-colors">Terms</Link>
+            <Link href="/privacy" className="text-[12px] text-stone hover:text-ink transition-colors">Privacy</Link>
           </div>
           <p className="text-[11px] text-stone/50">Built with Next.js · FastAPI · FAISS</p>
         </div>

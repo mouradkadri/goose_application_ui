@@ -33,7 +33,13 @@ function GooseFormation({ className = "" }: { className?: string }) {
 function RegisterForm({ onActiveChange }: { onActiveChange: (v: boolean) => void }) {
   const router = useRouter()
   const params = useSearchParams()
-  const from = params.get('from') || '/onboarding'
+  // Landing page search form sends ?role=&where=; carry them into onboarding.
+  const role = params.get('role')?.slice(0, 80)
+  const where = params.get('where')?.slice(0, 60)
+  const prefill = new URLSearchParams()
+  if (role) prefill.set('role', role)
+  if (where) prefill.set('where', where)
+  const from = params.get('from') || (prefill.size ? `/onboarding?${prefill}` : '/onboarding')
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -141,7 +147,10 @@ function RegisterForm({ onActiveChange }: { onActiveChange: (v: boolean) => void
       </button>
 
       <p className="text-[11px] text-leather-ink-faint text-center leading-relaxed">
-        By creating an account you agree to our terms of service and privacy policy.
+        By creating an account you agree to our{' '}
+        <Link href="/tos" className="underline underline-offset-2 hover:text-leather-ink-soft transition-colors">terms of service</Link>
+        {' '}and{' '}
+        <Link href="/privacy" className="underline underline-offset-2 hover:text-leather-ink-soft transition-colors">privacy policy</Link>.
       </p>
     </form>
   )
