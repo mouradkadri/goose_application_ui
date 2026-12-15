@@ -14,24 +14,6 @@ import { BOARDS, type Board, BOARD_COUNT } from "./boards";
 /** each copy must be wider than the widest screen, so short lists repeat */
 const MIN_ITEMS_PER_COPY = 14;
 
-/** the goose's head, cropped from the animated logo GIF (plain <img>, no Remotion needed) */
-function GooseHead({ size = 40 }: { size?: number }) {
-  const k = size / 48; // head ≈ 48px wide in the 169×177 GIF, centred at (94, 55)
-  return (
-    <span className="relative block shrink-0 overflow-hidden rounded-full border-2 border-gj-ink bg-gj-cream" style={{ width: size, height: size }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/goosejobs/goose-logo.gif"
-        alt=""
-        width={169 * k}
-        height={177 * k}
-        className="absolute max-w-none"
-        style={{ left: -(94 - 24) * k, top: -(55 - 24) * k, width: 169 * k, height: 177 * k }}
-      />
-    </span>
-  );
-}
-
 export function ProvidersLogoMarquee({
   boards = BOARDS,
   label = "The goose searches",
@@ -83,7 +65,12 @@ export function ProvidersLogoMarquee({
       {/* sticker label sitting on the top border */}
       <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2">
         <div className="relative flex -rotate-2 items-center gap-3 rounded-full border-2 border-gj-ink bg-gj-cream py-1.5 pl-1.5 pr-5 shadow-[3px_4px_0_var(--color-gj-ink)]">
-          <GooseHead size={40} />
+          {/* the goose that searches: magnifying-glass art (public/goose/faq-search.webp), its teal
+              circle clipped to an ink ring; the art's circle is centred at the top, full width */}
+          <span aria-hidden className="relative block size-10 shrink-0 overflow-hidden rounded-full border-2 border-gj-ink bg-goose-teal">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/goose/faq-search.webp" alt="" width={427} height={512} loading="lazy" decoding="async" className="absolute left-[-18%] top-[2%] h-auto w-[140%] max-w-none" />
+          </span>
           <span className="whitespace-nowrap font-display text-lg font-bold text-gj-ink sm:text-xl">{label}</span>
           {honk && (
             <span

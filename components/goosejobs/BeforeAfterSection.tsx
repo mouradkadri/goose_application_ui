@@ -1,35 +1,23 @@
-import { EditDemoLazy } from "./EditDemoLazy";
+import { TailorDemo } from "./TailorDemo";
 
 /**
- * "Your resume, rewritten for each job": an animation of the goose rewriting one bullet
- * (app/remotion/goosejobs/EditDemo.tsx). The rewrite only reuses facts from the (fictional)
- * resume, matching the generator's rule: "Do NOT invent skills or experiences the candidate
- * does not have" (job_finder/services/generation.py). Wide layout on desktop, tall on phones.
+ * "Your resume, rewritten for each job": the job on the left, the resume on the right, and a toggle
+ * between the user's bullet and the tailored one (TailorDemo). Real HTML instead of the earlier
+ * scaled-down Remotion animation (app/remotion/goosejobs/EditDemo.tsx, now unused), so the text stays
+ * sharp and readable on phones. On the sage desk so it is the clear focus of the section.
  */
-const LABEL =
-  "Animation: the GooseJobs goose crosses out a resume bullet and rewrites it for a Junior AI Engineer job. Python, RAG, FAISS and Docker move from the job's requirements into the bullet, FAISS and Docker are traced back to the resume's Projects section, REST APIs is left out because the resume doesn't mention it, and the match goes from 62 to 88. Then a cover letter starts.";
-
 export function BeforeAfterSection() {
   return (
-    <section id="tailor" className="border-y-2 border-ink bg-paper-2/60">
-      <div className="gj-container py-24 sm:py-28">
-        <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-16">
-          <h2 className="gj-h2">
-            Your resume, rewritten for each job.
-          </h2>
-          <p className="text-[17px] leading-relaxed text-gj-muted sm:text-[19px]">
-            Pick a job and GooseJobs rewrites your resume bullets and drafts a cover letter for it. It only uses what is already in your
-            resume. It never invents skills or experience.
-          </p>
-        </div>
+    <section id="tailor" className="bg-tone">
+      <div className="gj-container gj-section">
+        <h2 className="gj-h2 text-balance text-center max-sm:text-left">Your resume, rewritten for each job.</h2>
+        <p className="mx-auto mt-3 max-w-3xl text-balance text-center max-sm:text-left max-sm:[text-wrap:pretty] text-[16px] leading-relaxed text-gj-muted sm:text-[17px] short:lg:text-[16px]">
+          Pick a job and GooseJobs rewrites your bullets and drafts the cover letter, using only what is already in your resume. It never
+          invents skills or experience.
+        </p>
 
-        <div role="img" aria-label={LABEL} className="sticker mt-12 overflow-hidden rounded-xl bg-[#fbf9f4]">
-          <div className="hidden md:block">
-            <EditDemoLazy layout="wide" />
-          </div>
-          <div className="md:hidden">
-            <EditDemoLazy layout="tall" />
-          </div>
+        <div className="gj-tailor-fit mt-7 rounded-[24px] bg-goose-teal px-4 py-6 sm:px-6 md:px-7 md:py-7 lg:px-9 short:lg:mt-5 short:lg:py-5">
+          <TailorDemo />
         </div>
       </div>
     </section>

@@ -294,8 +294,73 @@
 
 /* the two heading levels on the landing page; nothing else is a heading size */
 @utility gj-h2 {
-  @apply font-display text-[36px] font-bold leading-[1.04] tracking-[-0.025em] text-gj-ink sm:text-[46px] lg:text-[52px];
+  /* one H2 scale for every section; follows the screen's height as well as its width */
+  @apply font-display font-bold leading-[1.04] tracking-[-0.025em] text-gj-ink;
+  font-size: clamp(2.25rem, min(4.2vw, 7.5svh), 3.25rem);
+}
+@utility gj-h1 {
+  @apply font-display font-bold leading-[1.02] tracking-[-0.025em] text-gj-ink;
+  font-size: clamp(2.75rem, min(6.2vw, 10svh), 5.75rem);
 }
 @utility gj-h3 {
   @apply font-display text-[22px] font-bold leading-[1.2] tracking-[-0.015em];
+}
+
+/* ── Fit to the visible screen ────────────────────────────────────
+   Every showcase block must fit under the sticky nav at 1280×650 and up.
+   --nav-h: sticky header (8px top gap + 56px bar). --fit-h: what is left of the
+   screen under it, minus 2rem of breathing room. svh, never vh (mobile URL bar). */
+:root {
+  --nav-h: 4rem;
+  --fit-h: calc(100svh - var(--nav-h) - 2rem);
+  --section-y: clamp(3rem, 9svh, 8rem); /* section padding: short screens get less */
+  --gap-lg: clamp(2rem, 6svh, 3.5rem); /* heading → showcase gap */
+}
+/* short laptop screens: tighten spacing, shrink mockups, hide decoration */
+@custom-variant short (@media (max-height: 820px));
+@utility gj-section {
+  padding-block: var(--section-y);
+}
+@utility gj-gap-lg {
+  margin-top: var(--gap-lg);
+}
+
+/* ── De-templating pass ─────────────────────────────────────────────
+   The one darker paper tone used to separate
+   cream sections without lines (bg-tone: resume demo and FAQ). */
+:root {
+  --paper-tone: color-mix(in oklab, var(--paper-2) 70%, var(--paper));
+}
+@utility bg-tone {
+  background-color: var(--paper-tone);
+}
+
+/* In-page navigation on the landing page (nav: Pricing, FAQ; footer links): scroll there smoothly
+   and stop below the sticky nav. Off for reduced motion. <html data-scroll-behavior="smooth"> in
+   app/layout.tsx lets Next switch it off during route changes (Next 16). */
+html:has(.landing) {
+  scroll-padding-top: calc(var(--nav-h) + 1.5rem);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ── Phones only (< 640px). Nothing in this block reaches tablet or desktop. ──────────── */
+@media (width < 40rem) {
+  /* section padding: one fluid rule instead of per-section tweaks (56px at phone widths) */
+  :root {
+    --section-y: clamp(56px, 9vw, 128px);
+  }
+  /* .gj-tap: an invisible hit box of at least 44×44px around a small link or button,
+     without changing how it looks. The element must already be positioned (add max-sm:relative). */
+  .gj-tap::after {
+    content: "";
+    position: absolute;
+    top: min(0px, calc(50% - 22px));
+    bottom: min(0px, calc(50% - 22px));
+    left: min(0px, calc(50% - 22px));
+    right: min(0px, calc(50% - 22px));
+  }
 }

@@ -3,6 +3,7 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { C } from "../theme";
 import { CAMERA, CLICKS, CURSOR_MOVES, CURSOR_START, CURSOR_VISIBLE, Pt } from "../timeline";
 import { EASE, cameraAt, clamp01, cursorAt, prog } from "../lib/anim";
+import { PhoneContext } from "../phone";
 
 // ─────────────────────────────────────────────────────────────
 // "Goose glove" cursor — the cartoon hand from the GooseJobs logo.
@@ -101,8 +102,8 @@ export const Cursor: React.FC = () => {
   const vx = (p.x - back.x) / 4;
   const vy = (p.y - back.y) / 4;
   const speed = Math.hypot(vx, vy);
-  const cam = cameraAt(f, CAMERA);
-  const counter = 1 / Math.pow(cam.s, 0.6);
+  // phone framing has its own, steady camera: the cursor keeps one size there
+  const counter = React.useContext(PhoneContext) ? 1 : 1 / Math.pow(cameraAt(f, CAMERA).s, 0.6);
   const { last, moving } = moveInfo(f);
 
   // ── entrance pop / goodbye wave ─────────────────────────────

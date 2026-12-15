@@ -15,6 +15,7 @@ import { JobView } from "./scenes/JobView";
 import { ResumeView } from "./scenes/ResumeView";
 import { ApplyPage } from "./scenes/ApplyPage";
 import { TrackerView } from "./scenes/TrackerView";
+import { PHONE_VIEW, PhoneContext, phoneCamera } from "./phone";
 
 const AppWindow: React.FC = () => {
   const f = useCurrentFrame();
@@ -63,13 +64,16 @@ const AppWindow: React.FC = () => {
 /**
  * <GooseJobsDemo />               → 1920×1080 marketing video
  * <GooseJobsDemo variant="embed"/> → 1620×904 window-only loop for the website hero
+ * <GooseJobsDemo variant="embed" phone/> → 600×840 portrait framing of the same loop, for phones (phone.ts)
  */
-export const GooseJobsDemo: React.FC<{ variant?: Variant }> = ({ variant = "full" }) => {
+export const GooseJobsDemo: React.FC<{ variant?: Variant; phone?: boolean }> = ({ variant = "full", phone = false }) => {
   const f = useCurrentFrame();
   const embed = variant === "embed";
-  const view = embed ? EMBED_VIEW : undefined;
-  const cam = cameraAt(f, CAMERA, view);
+  const usePhone = embed && phone;
+  const view = usePhone ? PHONE_VIEW : embed ? EMBED_VIEW : undefined;
+  const cam = usePhone ? phoneCamera(f) : cameraAt(f, CAMERA, view);
   return (
+    <PhoneContext.Provider value={usePhone}>
     <VariantContext.Provider value={variant}>
       <AbsoluteFill
         style={{
@@ -96,5 +100,6 @@ export const GooseJobsDemo: React.FC<{ variant?: Variant }> = ({ variant = "full
         )}
       </AbsoluteFill>
     </VariantContext.Provider>
+    </PhoneContext.Provider>
   );
 };

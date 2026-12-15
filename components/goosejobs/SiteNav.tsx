@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { GooseHead } from "@/components/goosejobs/GooseHead";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { openTour } from "./tour";
@@ -25,20 +25,20 @@ export function SiteNav() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-2 sm:px-5">
+    <header className="sticky top-0 z-40 px-3 pt-2 max-[359px]:px-1.5 sm:px-5">
       <div
-        className={`mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 rounded-full px-3 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4 ${
+        className={`mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 rounded-full px-2 min-[360px]:px-3 sm:gap-4 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4 ${
           scrolled
-            ? "border-2 border-gj-ink bg-gj-paper/95 shadow-[3px_4px_0_var(--color-gj-ink)] backdrop-blur"
+            ? "border-2 border-gj-ink/10 bg-gj-paper/95 backdrop-blur"
             : "border-2 border-transparent bg-transparent"
         }`}
       >
-        <Link href="/" aria-label="GooseJobs home" className="group flex items-center gap-2.5">
+        <Link href="/" aria-label="GooseJobs home" className="gj-quack group flex items-center gap-2.5 max-[359px]:gap-1.5">
           <span className="relative block transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover:-rotate-12 group-hover:scale-110">
-            <Image src="/goose-head.png" alt="" width={36} height={36} priority />
+            <GooseHead size={36} priority />
             <span
               aria-hidden
-              className="pointer-events-none absolute -left-8 -top-5 scale-50 rounded-lg rounded-br-none border-2 border-gj-ink bg-white px-1.5 font-mono text-[10px] font-bold text-gj-ink opacity-0 transition duration-200 group-hover:scale-100 group-hover:opacity-100 motion-reduce:hidden"
+              className="pointer-events-none absolute -top-2 left-[30px] origin-bottom-left rotate-[12deg] scale-50 rounded-lg rounded-bl-none border-2 border-gj-ink bg-white px-1.5 font-mono text-[10px] font-bold text-gj-ink opacity-0 transition duration-200 group-hover:scale-100 group-hover:opacity-100 motion-reduce:hidden"
             >
               honk!
             </span>
@@ -67,18 +67,15 @@ export function SiteNav() {
           )}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Link href="/login" className="whitespace-nowrap rounded-full px-2 py-1.5 text-[14px] font-medium text-gj-muted transition-colors hover:bg-gj-cream hover:text-gj-ink sm:px-3">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+          <Link href="/login" className="gj-tap whitespace-nowrap rounded-full max-sm:relative px-2 py-1.5 text-[14px] font-medium text-gj-muted transition-colors hover:bg-gj-cream hover:text-gj-ink sm:px-3">
             Sign in
           </Link>
           <Link
             href="/register"
-            className="group inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-gj-ink bg-gj-accent px-4 text-[14px] font-semibold text-white shadow-[2px_3px_0_var(--color-gj-ink)] transition hover:-translate-y-0.5 hover:shadow-[3px_5px_0_var(--color-gj-ink)] active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-gj-ink)]"
+            className="group inline-flex h-9 max-sm:h-10 min-[360px]:max-sm:text-[15px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-gj-ink bg-gj-accent px-3 min-[360px]:px-4 text-[14px] font-semibold text-white shadow-[2px_3px_0_var(--color-gj-ink)] transition hover:-translate-y-0.5 hover:shadow-[3px_5px_0_var(--color-gj-ink)] active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-gj-ink)]"
           >
             Start free
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-hover:translate-x-0.5">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
           </Link>
         </div>
       </div>

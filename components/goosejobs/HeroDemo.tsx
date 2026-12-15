@@ -7,8 +7,25 @@ import { GooseJobsDemo } from "@/app/remotion/goosejobs/GooseJobsDemo";
 import { CHAPTERS, EMBED, FPS, type Chapter } from "@/app/remotion/goosejobs/timeline";
 import { fraunces } from "./fraunces";
 import { OPEN_TOUR_EVENT } from "./tour";
+import { useMostlyVisible } from "./useMostlyVisible";
 
 const INPUT_PROPS = { variant: "embed" as const };
+/** phones (< 640px): same loop in a portrait phone frame, camera follows the action (remotion/goosejobs/phone.ts) */
+const PHONE_PROPS = { variant: "embed" as const, phone: true };
+const PHONE = { w: 600, h: 840 };
+const PHONE_QUERY = "(width < 40rem)";
+/** Phone framing on screens under 640px. This component only renders in the browser (HeroDemoLazy, ssr: false). */
+function usePhoneFrame() {
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE_QUERY);
+    const on = () => setPhone(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
 const ASPECT = EMBED.w / EMBED.h;
 /** First painted frame: matches list already populated (also the reduced-motion poster). */
 export const START_FRAME = 120;
@@ -84,22 +101,13 @@ const CloseIcon = () => (
 // ── chapter rail ─────────────────────────────────────────────
 function ChapterRail({ frame, onSelect, tone = "light", className }: { frame: number; onSelect: (i: number) => void; tone?: "light" | "dark"; className?: string }) {
   const active = chapterIndexAt(frame);
-  const scroller = useRef<HTMLDivElement>(null);
   const dark = tone === "dark";
-
-  // mobile: keep the active chapter scrolled into view (horizontal only — never scrolls the page)
-  useEffect(() => {
-    const sc = scroller.current;
-    const el = sc?.querySelector<HTMLElement>(`[data-i="${active}"]`);
-    if (sc && el && sc.scrollWidth > sc.clientWidth) sc.scrollTo({ left: el.offsetLeft - 20, behavior: "smooth" });
-  }, [active]);
 
   return (
     <div
-      ref={scroller}
       role="tablist"
       aria-label="Demo chapters"
-      className={cx("gj-no-scrollbar -mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-3 sm:overflow-visible sm:px-0", className)}
+      className={cx("@container grid grid-cols-5 gap-1.5 max-sm:flex sm:gap-3", className)}
     >
       {CHAPTERS.map((c, i) => {
         const isActive = i === active;
@@ -113,7 +121,8 @@ function ChapterRail({ frame, onSelect, tone = "light", className }: { frame: nu
             aria-selected={isActive}
             onClick={() => onSelect(i)}
             className={cx(
-              "w-[46%] min-w-[150px] shrink-0 snap-start rounded-xl border-2 px-3 pb-3 pt-3 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto sm:min-w-0",
+              isActive ? "max-sm:min-w-0 max-sm:flex-1" : "max-sm:w-11 max-sm:shrink-0",
+              "min-w-0 rounded-xl border-2 px-2 pb-2.5 pt-2.5 text-left sm:px-3 sm:pb-3 sm:pt-3 transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto sm:min-w-0",
               dark
                 ? isActive
                   ? "border-white/40 bg-white/10 text-white"
@@ -126,13 +135,13 @@ function ChapterRail({ frame, onSelect, tone = "light", className }: { frame: nu
             <div className={cx("h-1 overflow-hidden rounded-full", dark ? "bg-white/15" : "bg-gj-ink/10")}>
               <div className="h-full rounded-full bg-gj-accent" style={{ width: `${p * 100}%` }} />
             </div>
-            <div className="mt-2.5 flex items-center gap-2">
-              <span className={cx("font-mono text-[11px]", dark ? "text-white/50" : "text-gj-muted")}>{c.n}</span>
-              <span className="truncate text-sm font-semibold">{c.label}</span>
+            <div className={cx("mt-2.5 flex items-center gap-2", !isActive && "max-sm:justify-center")}>
+              <span className={cx("font-mono text-[11px]", dark ? "text-white/50" : isActive ? "text-gj-ink" : "text-gj-muted")}>{c.n}</span>
+              <span className={cx("hidden truncate text-sm font-semibold sm:inline", isActive && "max-sm:inline")}>{c.label}</span>
               {c.soon && (
                 <span
                   className={cx(
-                    "ml-auto shrink-0 rounded-full border px-1.5 py-px text-[9.5px] font-bold uppercase tracking-[0.08em]",
+                    "ml-auto hidden shrink-0 rounded-full border px-1.5 py-px text-[9.5px] font-bold @min-[880px]:inline uppercase tracking-[0.08em]",
                     dark ? "border-white/25 text-white/60" : "border-gj-ink/20 text-gj-muted",
                   )}
                 >
@@ -150,7 +159,7 @@ function ChapterRail({ frame, onSelect, tone = "light", className }: { frame: nu
 function ChapterBlurb({ frame, tone = "light" }: { frame: number; tone?: "light" | "dark" }) {
   const c = CHAPTERS[chapterIndexAt(frame)];
   return (
-    <p key={c.id} className={cx("mx-auto mt-4 max-w-2xl animate-gj-in text-center text-[15px] leading-relaxed", tone === "dark" ? "text-white/65" : "text-gj-muted")}>
+    <p key={c.id} className={cx("mx-auto mt-4 max-w-2xl animate-gj-in text-center text-[15px] leading-relaxed", tone === "dark" ? "text-white/65" : "min-h-[73px] text-gj-muted sm:min-h-[49px]")}>
       <span className={cx("font-semibold", tone === "dark" ? "text-white" : "text-gj-ink")}>{c.title}.</span> {c.blurb}
     </p>
   );
@@ -245,7 +254,7 @@ function Theater({ startFrame, onClose }: { startFrame: number; onClose: (frame:
 
         <div
           className="relative mx-auto w-full animate-gj-in overflow-hidden rounded-xl bg-white ring-1 ring-white/15"
-          style={{ aspectRatio: `${EMBED.w} / ${EMBED.h}`, maxWidth: `min(100%, calc((100dvh - 250px) * ${ASPECT}))` }}
+          style={{ aspectRatio: `${EMBED.w} / ${EMBED.h}`, maxWidth: `min(100%, calc((100svh - 250px) * ${ASPECT}))` }}
         >
           <Player
             ref={ref}
@@ -290,25 +299,19 @@ export function HeroDemo({ className }: { className?: string }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const { frame, playing } = usePlayerState(playerRef, START_FRAME);
   const reduced = useReducedMotion();
-  const [inView, setInView] = useState(false);
   const [wantsPlay, setWantsPlay] = useState(true);
   const [theater, setTheater] = useState<{ frame: number } | null>(null);
   const active = chapterIndexAt(frame);
   const c = CHAPTERS[active];
+  const phone = usePhoneFrame();
 
   // no autoplay for reduced-motion users (they still get the play button + chapters)
   useEffect(() => {
     if (reduced) setWantsPlay(false);
   }, [reduced]);
 
-  // only play while on screen
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting && e.intersectionRatio >= 0.25), { threshold: [0, 0.25, 0.5] });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  // only play while ≥60% of the frame is on screen, so it plays in full view
+  const inView = useMostlyVisible(stageRef, 0.6);
 
   const shouldPlay = inView && wantsPlay && !theater;
   useEffect(() => {
@@ -349,29 +352,31 @@ export function HeroDemo({ className }: { className?: string }) {
   };
 
   return (
-    // Size by height as well as width: the frame + chapter rail + caption (~160px) must fit under the
-    // sticky nav (~72px) with breathing room, so on short laptop screens the whole demo is visible at once.
+    // Showcase unit = frame + chapter rail + caption. Sized by height as well as width so the whole
+    // unit fits in --fit-h (screen under the sticky nav, minus 2rem). Rail + caption take ~150px.
+    // The rail text stays full size (scaling the unit as a whole would shrink it below readable).
     // Never below 560px wide (landscape phones fall back to normal scrolling).
     <div
       className={cx("relative mx-auto w-full", className)}
-      style={{ maxWidth: `min(1180px, max(560px, calc((100svh - 280px) * ${ASPECT.toFixed(4)})))` }}
+      style={{ maxWidth: `min(1180px, max(560px, calc((var(--fit-h) - 150px) * ${ASPECT.toFixed(4)})))` }}
       onKeyDown={onKeyDown}
     >
       {/* soft teal glow behind the frame */}
-      <div aria-hidden className="pointer-events-none absolute -inset-x-16 -top-16 bottom-24 -z-10 bg-[radial-gradient(55%_55%_at_50%_45%,var(--color-gj-teal-soft),transparent_72%)]" />
+      <div aria-hidden className="pointer-events-none absolute -inset-x-16 -top-16 bottom-24 -z-10 short:hidden bg-[radial-gradient(55%_55%_at_50%_45%,var(--color-gj-teal-soft),transparent_72%)]" />
 
       <div
         ref={stageRef}
-        className="group relative overflow-hidden rounded-2xl border-2 border-gj-ink bg-white shadow-[5px_6px_0_var(--color-gj-ink)] sm:rounded-[22px] sm:shadow-[7px_9px_0_var(--color-gj-ink)]"
-        style={{ aspectRatio: `${EMBED.w} / ${EMBED.h}` }}
+        className="group relative overflow-hidden rounded-2xl border-2 border-gj-ink bg-white shadow-[5px_6px_0_var(--color-gj-ink)] sm:rounded-[22px] sm:shadow-[7px_9px_0_var(--color-gj-ink)] max-sm:mx-auto max-sm:max-w-[340px] max-sm:rounded-[34px] max-sm:border-[3px] max-sm:before:pointer-events-none max-sm:before:absolute max-sm:before:left-1/2 max-sm:before:top-2.5 max-sm:before:z-10 max-sm:before:h-[18px] max-sm:before:w-[78px] max-sm:before:-translate-x-1/2 max-sm:before:rounded-full max-sm:before:bg-gj-ink max-sm:before:content-['']"
+        style={{ aspectRatio: phone ? `${PHONE.w} / ${PHONE.h}` : `${EMBED.w} / ${EMBED.h}` }}
       >
         <Player
+          key={phone ? "phone" : "desktop"}
           ref={playerRef}
           component={GooseJobsDemo}
-          inputProps={INPUT_PROPS}
+          inputProps={phone ? PHONE_PROPS : INPUT_PROPS}
           durationInFrames={EMBED.outFrame}
-          compositionWidth={EMBED.w}
-          compositionHeight={EMBED.h}
+          compositionWidth={phone ? PHONE.w : EMBED.w}
+          compositionHeight={phone ? PHONE.h : EMBED.h}
           fps={FPS}
           inFrame={EMBED.inFrame}
           outFrame={EMBED.outFrame - 1}
@@ -398,7 +403,7 @@ export function HeroDemo({ className }: { className?: string }) {
             type="button"
             onClick={() => setWantsPlay((w) => !(w && playing))}
             aria-label={playing ? "Pause demo" : "Play demo"}
-            className="pointer-events-auto grid size-9 place-items-center rounded-full bg-white text-gj-ink shadow-md transition hover:scale-105 sm:size-10"
+            className="gj-tap max-sm:relative pointer-events-auto grid size-9 place-items-center rounded-full bg-white text-gj-ink shadow-md transition hover:scale-105 sm:size-10"
           >
             {playing ? <PauseIcon /> : <PlayIcon />}
           </button>
@@ -408,7 +413,7 @@ export function HeroDemo({ className }: { className?: string }) {
           <button
             type="button"
             onClick={openTheater}
-            className="pointer-events-auto ml-auto inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-semibold text-gj-ink shadow-md transition hover:scale-[1.03] sm:px-3.5 sm:text-sm"
+            className="gj-tap max-sm:relative pointer-events-auto ml-auto inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-semibold text-gj-ink shadow-md transition hover:scale-[1.03] sm:px-3.5 sm:text-sm"
           >
             <ExpandIcon />
             <span className="hidden sm:inline">Full screen</span>

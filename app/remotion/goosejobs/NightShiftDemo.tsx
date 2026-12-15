@@ -250,7 +250,10 @@ export const NightShiftDemo: React.FC = () => {
         }}
       />
 
-      {/* the goose */}
+      {/* the goose, on the night shift with its magnifying glass (public/goose/faq-search.webp).
+          Same 190px ink-ringed sticker as before; the art's own teal circle spans its full width
+          and is centred 40.9% down, so at 183px wide it fills the ring's inside and the tie hangs
+          over the ring. The dawn goose that says "Morning!" stays the plain head. */}
       <div
         style={{
           position: "absolute",
@@ -259,14 +262,13 @@ export const NightShiftDemo: React.FC = () => {
           width: GOOSE.size,
           height: GOOSE.size,
           transform: `rotate(${gooseRot}deg)`,
-          borderRadius: 999,
-          border: `4px solid ${INK}`,
-          boxShadow: `6px 8px 0 ${INK}`,
-          overflow: "hidden",
-          background: TEAL,
         }}
       >
-        <Img src={staticFile("goose-head.png")} style={{ width: "100%", height: "100%", display: "block" }} />
+        <div style={{ position: "absolute", inset: 0, borderRadius: 999, border: `4px solid ${INK}`, boxShadow: `6px 8px 0 ${INK}`, background: TEAL }} />
+        <Img
+          src={staticFile("goose/faq-search.webp")}
+          style={{ position: "absolute", left: 3.5, top: 5.3, width: 183, height: 183 * (512 / 427), display: "block" }}
+        />
       </div>
 
       {/* envelope */}

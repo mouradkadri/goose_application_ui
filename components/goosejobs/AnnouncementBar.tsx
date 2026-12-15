@@ -51,7 +51,7 @@ export function AnnouncementBar({
 
   return (
     <div
-      className={`relative z-50 overflow-hidden border-b border-gj-ink/10 bg-goose-teal-soft text-gj-ink transition-[max-height,opacity] duration-200 ${
+      className={`relative z-50 overflow-hidden max-[400px]:hidden border-b border-gj-ink/10 bg-goose-teal-soft text-gj-ink transition-[max-height,opacity] duration-200 ${
         leaving ? "max-h-0 opacity-0" : "max-h-14 opacity-100"
       }`}
     >
@@ -66,21 +66,15 @@ export function AnnouncementBar({
           <span className="hidden sm:inline">{text}</span>
           <span className="sm:hidden">{shortText}</span>
         </span>
-        <span className="hidden shrink-0 items-center gap-1 font-semibold text-gj-accent-ink underline-offset-4 group-hover:underline sm:inline-flex">
+        <span className="shrink-0 font-semibold text-gj-accent-ink underline decoration-gj-accent-ink/40 underline-offset-4 group-hover:decoration-gj-accent-ink">
           {cta}
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-200 group-hover:translate-x-0.5">
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
         </span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-gj-accent-ink sm:hidden">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
       </a>
       <button
         type="button"
         onClick={dismiss}
         aria-label="Dismiss announcement"
-        className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-gj-ink/65 transition hover:bg-gj-ink/5 hover:text-gj-ink focus-visible:outline-2 focus-visible:outline-gj-accent sm:right-4"
+        className="gj-tap absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-gj-ink/65 transition hover:bg-gj-ink/5 hover:text-gj-ink focus-visible:outline-2 focus-visible:outline-gj-accent sm:right-4"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />

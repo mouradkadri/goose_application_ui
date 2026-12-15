@@ -7,7 +7,7 @@ export function WatchTourButton({ className = "", chapter = 0 }: { className?: s
     <button
       type="button"
       onClick={() => openTour(chapter)}
-      className={`group inline-flex h-12 items-center justify-center gap-2.5 rounded-xl px-4 text-[16px] font-semibold text-gj-ink transition hover:bg-gj-ink/5 ${className}`}
+      className={`group inline-flex h-12 items-center justify-center gap-2.5 rounded-xl px-4 text-[16px] max-sm:h-[52px] max-sm:text-[17px] font-semibold text-gj-ink transition hover:bg-gj-ink/5 ${className}`}
     >
       <span className="grid size-7 place-items-center rounded-full border-2 border-gj-ink text-gj-ink transition group-hover:border-gj-accent group-hover:bg-gj-accent group-hover:text-white">
         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">

@@ -1,180 +1,306 @@
-import type { ReactNode } from "react";
-import { Building2, MousePointerClick } from "lucide-react";
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { usePhone } from "./usePhone";
 
 /**
- * "Then it helps you apply": a bento grid of the four shipped features, each with a tiny
- * mock of the real UI, then one "Coming next" strip for what isn't built yet (Chrome
- * autofill, Company intel) and a CTA. Mock data is fictional, same jobs as the rest of the page.
- * When a "next" item ships, move it into the grid.
+ * "Then it helps you apply": a full-width journey tracker. The features ride on the cards as
+ * attachments (cover letter on an applied job, prep questions and a follow-up on interviews,
+ * a deadline on the offer), with three captions under the columns.
+ *
+ * One card (ML Engineer, LLM apps) is the only element with the ink border + offset shadow. The
+ * first time the board scrolls into view it moves from Applied into the dashed slot in Interview
+ * (FLIP: drawn in its final place, animated in from where it was; transform only), then its
+ * "12 prep questions" chip fades in. The board's height is the same before and after, so nothing
+ * below it moves. Server render, reduced motion and phones (< 768px) get the final state.
+ * Mock data is fictional: the same companies, places and scores as the rest of the page.
  */
 
-function Card({ title, text, children, className = "" }: { title: string; text: string; children: ReactNode; className?: string }) {
+const COLS = "md:grid-cols-[1.3fr_1.1fr_0.9fr]";
+
+function Chip({ tone, children }: { tone: "orange" | "navy"; children: ReactNode }) {
+  const cls = tone === "orange" ? "bg-gj-accent/[0.12] text-gj-accent-ink" : "bg-night/[0.09] text-night";
+  return <span className={`inline-block rounded-md px-2 py-0.5 text-[13px] font-semibold ${cls}`}>{children}</span>;
+}
+
+function Card({ role, meta, children }: { role: string; meta: string; children?: ReactNode }) {
   return (
-    <div className={`flex flex-col overflow-hidden rounded-2xl border-2 border-gj-ink bg-white shadow-[3px_4px_0_var(--color-gj-ink)] ${className}`}>
-      <div aria-hidden className="relative flex flex-1 flex-col justify-center border-b-2 border-gj-ink/10 bg-goose-teal-soft/60 p-5">
-        {children}
-      </div>
-      <div className="p-5">
-        <h3 className="gj-h3 text-gj-ink">{title}</h3>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-gj-ink/70">{text}</p>
-      </div>
+    <div className="rounded-xl bg-white px-4 py-3.5">
+      <div className="text-[15px] font-semibold leading-snug text-gj-ink">{role}</div>
+      <div className="mt-0.5 text-[13px] text-gj-ink/65">{meta}</div>
+      {children && <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">{children}</div>}
     </div>
   );
 }
 
-/* ---------- mini previews ---------- */
+function Column({ name, sage, children, className = "" }: { name: string; sage?: boolean; children: ReactNode; className?: string }) {
+  return (
+    <div aria-hidden className={`flex flex-col rounded-2xl p-3 sm:p-4 ${sage ? "bg-goose-teal-soft" : "bg-paper-2"} ${className}`}>
+      <div className="px-1 pb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-gj-ink/70">{name}</div>
+      <div className="flex flex-col gap-3">{children}</div>
+    </div>
+  );
+}
 
-const KANBAN = [
-  { col: "Applied", n: 4, cards: [["Python Developer", "Medina Soft"], ["Data Engineer", "Northbeam"]] },
-  { col: "Interview", n: 2, cards: [["Junior AI Engineer", "Kite Analytics"]] },
-  { col: "Offer", n: 1, cards: [["Junior ML Engineer", "Olive Labs"]] },
+const CAPTIONS = [
+  "A cover letter is drafted from your resume when you apply.",
+  "Interview prep is built from that job's post and your gaps.",
+  "Offers and deadlines stay in one place.",
 ];
 
-function MiniKanban() {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {KANBAN.map((k, ci) => (
-        // phones show the last two columns only, so titles don't truncate
-        <div key={k.col} className={`rounded-xl bg-white/70 p-2.5 ${ci === 0 ? "hidden sm:block" : ""}`}>
-          <div className="mb-2 flex items-center justify-between px-0.5 text-[11.5px] font-bold uppercase tracking-[0.08em] text-gj-ink/75">
-            {k.col}
-            <span className="rounded-full bg-gj-ink/10 px-1.5 text-[10.5px] text-gj-ink/70">{k.n}</span>
-          </div>
-          <div className="space-y-2">
-            {k.cards.map(([t, co]) => (
-              <div
-                key={t}
-                className={`rounded-lg border bg-white px-2.5 py-2 ${ci === 2 ? "border-[#16a34a]/50 shadow-[0_0_0_3px_rgba(22,163,74,0.12)]" : "border-gj-line"}`}
-              >
-                <div className="truncate text-[12.5px] font-semibold text-gj-ink">{t}</div>
-                <div className="truncate text-[11px] text-gj-muted">{co}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
+// ── phones (< 640px): one job moving through the three stages ────────────────────────────
+// Desktop keeps the three-column board above. Here the same story is told with one card:
+// ML Engineer, LLM apps (Lumen Labs, 90 match) gets its cover letter, then prep questions and an
+// interview time, then an offer. All three states share one grid cell, so the height never
+// changes. It advances every few seconds only while on screen and never with reduced motion;
+// the step buttons jump straight to a stage.
+const STAGES = [
+  { name: "Applied", sage: false, chips: [<span key="m" className="text-[14px] font-semibold tabular-nums text-[#15803d]">90 match</span>, <Chip key="c" tone="orange">Cover letter attached</Chip>] },
+  { name: "Interview", sage: false, chips: [<Chip key="p" tone="navy">12 prep questions</Chip>, <span key="t" className="text-[14px] text-gj-ink/70">Thu 10:00 · follow up sent</span>] },
+  { name: "Offer", sage: true, chips: [<span key="r" className="text-[14px] font-semibold text-gj-ink">Reply by Friday</span>] },
+];
+const STAGE_MS = 3400;
 
-function MiniDoc() {
+function PhoneJourney() {
+  const box = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const [onScreen, setOnScreen] = useState(false);
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!auto || reduced || !onScreen) return;
+    const t = setTimeout(() => setI((n) => (n + 1) % STAGES.length), STAGE_MS);
+    return () => clearTimeout(t);
+  }, [i, auto, reduced, onScreen]);
+
+  const pick = (n: number) => {
+    setAuto(false); // the visitor took over: no more automatic steps
+    setI(n);
+  };
+
   return (
-    <div className="mx-auto max-w-[300px] -rotate-1 rounded-lg border border-gj-line bg-white p-4 shadow-[0_8px_20px_-10px_rgba(40,30,20,0.35)]">
-      <div className="text-[11px] text-gj-muted">Dear Kite Analytics team,</div>
-      <p className="mt-2 text-[12px] leading-relaxed text-gj-ink/80">
-        Your post asks for someone who can ship{" "}
-        <mark className="rounded bg-goose-teal/50 px-0.5 text-gj-ink">RAG features in Python</mark>. For my final-year project I built a chatbot
-        that…
+    <div ref={box} className="mt-8">
+      <p className="sr-only">
+        An example: one job, ML Engineer, LLM apps at Lumen Labs, moving from applied (cover letter attached) to interview (12 prep
+        questions, Thursday at 10:00) to an offer (reply by Friday).
       </p>
-      <div className="mt-3 space-y-1.5">
-        <div className="h-1.5 w-full rounded bg-gj-ink/10" />
-        <div className="h-1.5 w-5/6 rounded bg-gj-ink/10" />
-        <div className="h-1.5 w-2/3 rounded bg-gj-ink/10" />
-      </div>
-    </div>
-  );
-}
-
-function MiniChat() {
-  return (
-    <div className="space-y-2.5">
-      <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-gj-line bg-white px-3 py-2 text-[12.5px] leading-snug text-gj-ink">
-        Tell me about a time a model didn&apos;t work in production.
-      </div>
-      <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-gj-ink px-3 py-2 text-[12.5px] leading-snug text-white">
-        <span className="mb-0.5 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-goose-teal">Your talking point</span>
-        Your final-year chatbot: what broke, what you changed, what you learned.
-      </div>
-    </div>
-  );
-}
-
-const FIT = [
-  { skill: "Python", v: 100, ok: "match" },
-  { skill: "RAG", v: 90, ok: "match" },
-  { skill: "Docker", v: 55, ok: "partial" },
-  { skill: "Kubernetes", v: 12, ok: "gap" },
-] as const;
-
-function MiniFit() {
-  const color = { match: "#16a34a", partial: "#c27a12", gap: "#c2352a" };
-  const label = { match: "Match", partial: "Partial", gap: "Gap" };
-  return (
-    <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-      {FIT.map((f) => (
-        <div key={f.skill}>
-          <div className="mb-1 flex items-baseline justify-between text-[12.5px]">
-            <span className="font-semibold text-gj-ink">{f.skill}</span>
-            <span className="text-[11px] font-bold uppercase tracking-[0.06em]" style={{ color: color[f.ok] }}>
-              {label[f.ok]}
+      {/* steps: a line that fills as the card moves on */}
+      <div className="relative grid grid-cols-3">
+        <div aria-hidden className="absolute left-[16.6%] right-[16.6%] top-[21px] h-0.5 bg-gj-ink/12" />
+        <div
+          aria-hidden
+          className="absolute left-[16.6%] top-[21px] h-0.5 bg-gj-accent transition-[width] duration-500 ease-out motion-reduce:transition-none"
+          style={{ width: `${(i / (STAGES.length - 1)) * 66.8}%` }}
+        />
+        {STAGES.map((s, n) => (
+          <button
+            key={s.name}
+            type="button"
+            onClick={() => pick(n)}
+            aria-pressed={i === n}
+            className="relative flex min-h-11 flex-col items-center gap-1.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-gj-ink/60 outline-none focus-visible:text-gj-ink aria-pressed:text-gj-ink"
+          >
+            <span
+              className={`grid size-[26px] place-items-center rounded-full border-2 text-[12px] transition-colors duration-300 ${
+                n <= i ? "border-gj-ink bg-gj-accent text-white" : "border-gj-ink/25 bg-gj-paper text-gj-ink/50"
+              } mt-2`}
+            >
+              {n + 1}
             </span>
-          </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-white">
-            <div className="h-full rounded-full" style={{ width: `${f.v}%`, background: color[f.ok] }} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- section ---------- */
-
-const NEXT = [
-  { icon: MousePointerClick, title: "Chrome autofill", text: "Fill company application forms from your profile." },
-  { icon: Building2, title: "Company intel", text: "Size, funding and news before you apply." },
-];
-
-export function AfterMatchSection() {
-  return (
-    <section id="features" className="gj-container py-24">
-      <h2 className="gj-h2 max-w-2xl">
-        Then it helps you apply.
-      </h2>
-      <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-gj-ink/75">Everything after the match, in the same place as your matches.</p>
-
-      <div className="mt-12 grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2" title="Application tracker" text="Every job you save moves from applied to interview to offer, on a board or a list.">
-          <MiniKanban />
-        </Card>
-        <Card title="Cover letters" text="A first draft for each job, written from your resume and the job post.">
-          <MiniDoc />
-        </Card>
-        <Card title="Interview prep" text="Likely questions for that role, with talking points from your own experience.">
-          <MiniChat />
-        </Card>
-        <Card className="lg:col-span-2" title="Fit analysis" text="Where you match the job, where you fall short, and what to say about the gaps.">
-          <MiniFit />
-        </Card>
+            {s.name}
+          </button>
+        ))}
       </div>
 
-      {/* what isn't built yet: said once, here */}
-      <div className="mt-5 flex flex-col gap-4 rounded-2xl border-2 border-dashed border-gj-ink/30 px-5 py-4 sm:flex-row sm:items-center sm:gap-8">
-        <span className="shrink-0 -rotate-2 self-start rounded-md border-2 border-gj-ink bg-gj-cream px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-[0.08em] text-gj-ink shadow-[2px_2px_0_var(--color-gj-ink)] sm:self-center">
-          Coming next
-        </span>
-        {NEXT.map(({ icon: Icon, title, text }) => (
-          <div key={title} className="flex items-center gap-3">
-            <Icon className="size-5 shrink-0 text-gj-ink/50" strokeWidth={2.2} aria-hidden />
-            <p className="text-[14px] leading-snug text-gj-ink/70">
-              <span className="font-semibold text-gj-ink">{title}.</span> {text}
-            </p>
+      {/* the card, in the current stage's column color; all three states stacked in one cell */}
+      <div aria-hidden className="mt-4 grid">
+        {STAGES.map((s, n) => (
+          <div
+            key={s.name}
+            className={`col-start-1 row-start-1 rounded-2xl p-3 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none ${s.sage ? "bg-goose-teal-soft" : "bg-paper-2"}`}
+            style={{ opacity: i === n ? 1 : 0, transform: i === n ? "none" : n < i ? "translateX(-14px)" : "translateX(14px)", pointerEvents: i === n ? "auto" : "none" }}
+          >
+            <div className="px-1 pb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-gj-ink/70">{s.name}</div>
+            <div className="rotate-[1.5deg] rounded-xl border-2 border-gj-ink bg-white px-4 py-3.5 shadow-[4px_5px_0_var(--color-gj-ink)]">
+              <div className="text-[16px] font-semibold leading-snug text-gj-ink">ML Engineer, LLM apps</div>
+              <div className="mt-0.5 text-[14px] text-gj-ink/65">Lumen Labs · Remote</div>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">{s.chips}</div>
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="mt-12 flex flex-col items-center gap-3 text-center">
-        <a
-          href="/register"
-          className="group inline-flex h-14 items-center justify-center gap-2.5 rounded-xl border-2 border-gj-ink bg-gj-accent px-8 text-[17px] font-bold text-white shadow-[4px_5px_0_var(--color-gj-ink)] transition hover:-translate-y-0.5 hover:bg-gj-accent-ink hover:shadow-[5px_7px_0_var(--color-gj-ink)] active:translate-y-0.5 active:shadow-[1px_2px_0_var(--color-gj-ink)]"
-        >
-          Try it on your resume
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-hover:translate-x-1">
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </a>
-        <p className="text-sm text-gj-muted">Free to start · No credit card</p>
+      {/* caption for the current stage, same cell trick so the height stays put */}
+      <div aria-live="polite" className="mt-4 grid">
+        {CAPTIONS.map((c, n) => (
+          <p
+            key={c}
+            className="col-start-1 row-start-1 px-1 text-[16px] leading-relaxed text-gj-ink/80 transition-opacity duration-500 motion-reduce:transition-none"
+            style={{ opacity: i === n ? 1 : 0 }}
+            aria-hidden={i !== n}
+          >
+            <span className="mr-2 font-mono text-[13px] font-semibold text-gj-accent">0{n + 1}</span>
+            {c}
+          </p>
+        ))}
       </div>
+    </div>
+  );
+}
+
+export function AfterMatchSection() {
+  const phone = usePhone();
+  const board = useRef<HTMLDivElement>(null);
+  const mover = useRef<HTMLDivElement>(null);
+  const chip = useRef<HTMLSpanElement>(null);
+  const from = useRef<DOMRect | null>(null);
+  // final state by default: what the server renders, and what reduced motion / phones keep
+  const [moved, setMoved] = useState(true);
+  const [animate, setAnimate] = useState(false);
+
+  // on capable screens, start in the "before" state (the board is far below the fold at load)
+  useLayoutEffect(() => {
+    const ok = !window.matchMedia("(prefers-reduced-motion: reduce)").matches && window.matchMedia("(min-width: 768px)").matches;
+    if (ok) setMoved(false);
+  }, []);
+
+  // first time the board is well in view: remember where the card is, then move it
+  useEffect(() => {
+    if (moved) return;
+    const el = board.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        from.current = mover.current?.getBoundingClientRect() ?? null;
+        setAnimate(true);
+        setMoved(true);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [moved]);
+
+  // FLIP: the card is now in the slot; play it in from where it was
+  useLayoutEffect(() => {
+    if (!animate || !from.current || !mover.current) return;
+    const to = mover.current.getBoundingClientRect();
+    const dx = from.current.left - to.left;
+    const dy = from.current.top - to.top;
+    mover.current.animate([{ transform: `translate(${dx}px, ${dy}px) rotate(3deg)` }, { transform: "translate(0, 0) rotate(3deg)" }], {
+      duration: 700,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    });
+    chip.current?.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], {
+      duration: 300,
+      delay: 700,
+      easing: "ease-out",
+      fill: "backwards",
+    });
+    setAnimate(false);
+  }, [animate]);
+
+  const llm = (
+    <div ref={mover} className="relative z-10 rotate-3 rounded-xl border-2 border-gj-ink bg-white px-4 py-3.5 shadow-[4px_5px_0_var(--color-gj-ink)]">
+      <div className="text-[15px] font-semibold leading-snug text-gj-ink">ML Engineer, LLM apps</div>
+      <div className="mt-0.5 text-[13px] text-gj-ink/65">Lumen Labs · Remote</div>
+      {moved && (
+        <div className="mt-3">
+          <span ref={chip} className="inline-block">
+            <Chip tone="navy">12 prep questions</Chip>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <section id="features" className="gj-container pb-[var(--section-y)] pt-24">
+      <h2 className="gj-h2 max-w-lg">Then it helps you apply.</h2>
+      <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-gj-ink/75">
+        Every job you save moves from applied to offer, with what you need at each step.
+      </p>
+
+      {phone && <PhoneJourney />}
+      <div
+        ref={board}
+        className={`mt-10 grid gap-x-4 gap-y-3 md:grid-rows-[auto_auto] ${COLS}`}
+        hidden={phone || undefined}
+      >
+        <p className="sr-only">
+          An example tracker. Applied: Python Developer at Medina Soft, 87 match, cover letter attached. Interview: ML Engineer, LLM apps at
+          Lumen Labs, with 12 prep questions; Junior AI Engineer at Kite Analytics, 12 prep questions, interview Thursday at 10:00, follow-up
+          sent. Offer: Junior ML Engineer at Olive Labs, reply by Friday.
+        </p>
+        {/* Applied */}
+        <Column name="Applied" className="md:col-start-1 md:row-start-1">
+          <Card role="Python Developer" meta="Medina Soft · Sfax">
+            <span className="text-[13px] font-semibold tabular-nums text-[#15803d]">87 match</span>
+            <Chip tone="orange">Cover letter attached</Chip>
+          </Card>
+          {!moved && llm}
+        </Column>
+        <p className="mb-6 px-1 text-[15px] leading-relaxed text-gj-ink/75 md:col-start-1 md:row-start-2 md:mb-0 md:mt-3">
+          <span className="mr-2 font-mono text-[13px] font-semibold text-gj-accent">01</span>
+          {CAPTIONS[0]}
+        </p>
+
+        {/* Interview */}
+        <Column name="Interview" className="md:col-start-2 md:row-start-1">
+          {moved ? (
+            llm
+          ) : (
+            <div aria-hidden className="rounded-xl border-2 border-dashed border-gj-ink/25 px-4 py-3.5">
+              {/* same height as the card that lands here */}
+              <div className="invisible">
+                <div className="text-[15px] leading-snug">x</div>
+                <div className="mt-0.5 text-[13px]">x</div>
+                <div className="mt-3">
+                  <Chip tone="navy">x</Chip>
+                </div>
+              </div>
+            </div>
+          )}
+          <Card role="Junior AI Engineer" meta="Kite Analytics · Moved 2 days ago">
+            <Chip tone="navy">12 prep questions</Chip>
+            <span className="text-[13px] text-gj-ink/70">Thu 10:00 · follow up sent</span>
+          </Card>
+        </Column>
+        <p className="mb-6 px-1 text-[15px] leading-relaxed text-gj-ink/75 md:col-start-2 md:row-start-2 md:mb-0 md:mt-3">
+          <span className="mr-2 font-mono text-[13px] font-semibold text-gj-accent">02</span>
+          {CAPTIONS[1]}
+        </p>
+
+        {/* Offer */}
+        <Column name="Offer" sage className="md:col-start-3 md:row-start-1">
+          <Card role="Junior ML Engineer" meta="Olive Labs · Tunis">
+            <span className="text-[13px] font-semibold text-gj-ink">Reply by Friday</span>
+          </Card>
+        </Column>
+        <p className="px-1 text-[15px] leading-relaxed text-gj-ink/75 md:col-start-3 md:row-start-2 md:mt-3">
+          <span className="mr-2 font-mono text-[13px] font-semibold text-gj-accent">03</span>
+          {CAPTIONS[2]}
+        </p>
+      </div>
+
+      <a
+        href="/register"
+        className="mt-10 inline-flex h-14 max-sm:h-[60px] max-sm:text-[18px] items-center justify-center rounded-xl border-2 border-gj-ink bg-gj-accent px-8 text-[17px] font-bold text-white shadow-[4px_5px_0_var(--color-gj-ink)] transition hover:-translate-y-0.5 hover:bg-gj-accent-ink hover:shadow-[5px_7px_0_var(--color-gj-ink)] active:translate-y-0.5 active:shadow-[1px_2px_0_var(--color-gj-ink)] max-sm:w-full"
+      >
+        Try it on your resume
+      </a>
     </section>
   );
 }

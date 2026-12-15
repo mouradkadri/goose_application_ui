@@ -1,6 +1,7 @@
 "use client";
 
 import { Player, type PlayerRef } from "@remotion/player";
+import { useMostlyVisible } from "./useMostlyVisible";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 
 type Props<P extends Record<string, unknown>> = {
@@ -22,7 +23,6 @@ export function LoopPlayer<P extends Record<string, unknown>>({ component, input
   const ref = useRef<PlayerRef>(null);
   const box = useRef<HTMLDivElement>(null);
   const [reduced, setReduced] = useState(false);
-  const [inView, setInView] = useState(false);
 
   useEffect(() => {
     const m = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -32,13 +32,8 @@ export function LoopPlayer<P extends Record<string, unknown>>({ component, input
     return () => m.removeEventListener("change", on);
   }, []);
 
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.3 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  // start only when ≥60% is on screen, so the loop plays in full view
+  const inView = useMostlyVisible(box, 0.6);
 
   useEffect(() => {
     const p = ref.current;

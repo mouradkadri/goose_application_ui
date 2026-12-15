@@ -60,9 +60,13 @@ export const metadata: Metadata = {
     description,
     images: ['/opengraph-image'],
   },
+  // the round goose badge (same art as GooseHead's idle state)
   icons: {
-    icon: '/goose_job_logo.png',
-    apple: '/goose_job_logo.png',
+    icon: [
+      { url: '/goose/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/goose/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/goose/apple-touch-icon.png',
   },
   robots: {
     index: true,
@@ -77,7 +81,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body className={`font-sans ${display.variable} ${sans.variable} ${mono.variable}`}>
         <SearchProvider>
           {children}
