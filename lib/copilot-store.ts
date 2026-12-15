@@ -119,8 +119,8 @@ export const copilotStore = {
    * Returns the merged job list so callers can update React state immediately.
    */
   async hydrate(opts?: { limit?: number; offset?: number; append?: boolean }): Promise<CopilotJob[]> {
-    const sid = getSessionId()
-    if (!sid) return readLocal()
+    // Saved jobs belong to the signed-in account (server side), so load them even
+    // on a new device with no local session id.
     try {
       const params = new URLSearchParams()
       if (opts?.limit != null) params.set('limit', String(opts.limit))

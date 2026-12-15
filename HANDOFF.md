@@ -1,6 +1,9 @@
 # GooseJobs — Session Handoff
 
-_Last updated: 2026-10-31._
+_Last updated: 2026-12-12._
+
+> **Current status, known breakage and next steps are in `../HANDOFF.md` ("Status audit 2026-12-12").**
+> The frontend build currently fails. The TODO list below dates from early November and is partly stale.
 
 ## How to run
 

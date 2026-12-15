@@ -231,8 +231,15 @@ function QAStep({
       .then(r => r.ok ? r.json() as Promise<LocationOption[]> : Promise.resolve([]))
       .then(locs => {
         setAvailableLocations(locs)
-        // Pre-select first option if nothing is chosen yet
-        if (!prefs.country_code && !prefs.is_remote && locs.length > 0) {
+        // Location chosen on the landing page (?where=) wins over the default
+        const want = prefs.location.trim().toLowerCase()
+        const match = want && !prefs.country_code && !prefs.is_remote
+          ? locs.find(l => l.label.toLowerCase() === want) ?? (want.startsWith("remote") ? locs.find(l => l.remote) : undefined)
+          : undefined
+        if (match) {
+          onChange({ location: match.label, country_code: match.country_code, is_remote: match.remote })
+        } else if (!prefs.country_code && !prefs.is_remote && locs.length > 0) {
+          // Pre-select first option if nothing is chosen yet
           const first = locs[0]
           onChange({
             location: first.label,
@@ -542,6 +549,14 @@ export default function OnboardingPage() {
   }, [])
 
   const updatePrefs = (p: Partial<Prefs>) => setPrefs((prev) => ({ ...prev, ...p }))
+
+  // Pre-fill from the landing page search form (?role=&where=)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    const role = q.get("role")?.trim().slice(0, 80)
+    const where = q.get("where")?.trim().slice(0, 60)
+    if (role || where) setPrefs((prev) => ({ ...prev, ...(role ? { role } : {}), ...(where ? { location: where } : {}) }))
+  }, [])
 
   // Pre-upload the resume as soon as the file is selected so it's ready before the stream starts
   const handleFileSelected = useCallback((file: File) => {

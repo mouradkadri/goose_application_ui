@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { proxyHeaders } from '@/lib/backend-auth'
 
 // Proxy OAuth initiation to the backend and forward the 302 redirect.
 // Frontend buttons link to /api/oauth/google or /api/oauth/linkedin.
@@ -12,7 +13,7 @@ export async function GET(
 
   let upstream: Response
   try {
-    upstream = await fetch(`${backend}/auth/${provider}`, { redirect: 'manual' })
+    upstream = await fetch(`${backend}/auth/${provider}`, { redirect: 'manual', headers: proxyHeaders(request) })
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 502 })
   }

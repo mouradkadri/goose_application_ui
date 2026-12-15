@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
+import { BOARD_COUNT, BOARD_NAMES_SENTENCE } from "@/components/goosejobs/boards";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://goosejobs.vercel.app'
 
 export const metadata: Metadata = {
   title: 'GooseJobs — AI Job Application Copilot',
   description:
-    'Search 25+ job boards at once, tailor your resume with AI, and track every application in one focused workspace. Private beta.',
+    `Search ${BOARD_COUNT} job boards at once, tailor your resume with AI, and track every application in one focused workspace. Private beta.`,
   keywords: [
     'AI job search',
     'job application tracker',
@@ -35,9 +36,9 @@ export default function EnterLayout({ children }: { children: React.ReactNode })
       operatingSystem: 'Web',
       url,
       description:
-        'AI-powered job application copilot. Search 25+ job boards simultaneously, tailor your resume and cover letters with AI, and track every application in a unified Kanban pipeline.',
+        `AI-powered job application copilot. Search ${BOARD_COUNT} job boards at once, tailor your resume and cover letters with AI, and track every application in a unified Kanban pipeline.`,
       featureList: [
-        'Search 25+ job boards simultaneously',
+        `Search ${BOARD_COUNT} job boards at once`,
         'AI resume tailoring to match job descriptions',
         'AI cover letter generation',
         'Application pipeline tracking (Kanban)',
@@ -74,7 +75,7 @@ export default function EnterLayout({ children }: { children: React.ReactNode })
           name: 'How does GooseJobs search for jobs?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'GooseJobs aggregates listings from 25+ sources including LinkedIn, Indeed, Google Jobs, Glassdoor, Remotive, WeWorkRemotely, EURES (EU Employment Services), and direct company ATS boards (Greenhouse, Lever, Ashby). Results are re-ranked by AI against your resume and target role.',
+            text: `GooseJobs searches ${BOARD_COUNT} job boards, including ${BOARD_NAMES_SENTENCE}, plus company career pages. Results are ranked by AI against your resume and target role.`,
           },
         },
         {
@@ -106,7 +107,7 @@ export default function EnterLayout({ children }: { children: React.ReactNode })
           name: 'Does GooseJobs support remote jobs?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Yes. GooseJobs includes dedicated remote-only boards such as Remotive, WeWorkRemotely, Himalayas, Jobicy, and Working Nomads, plus a source for 4-day work week companies.',
+            text: 'Yes. GooseJobs includes remote-only boards such as Remotive, WeWorkRemotely, Himalayas, Jobicy and RemoteOK.',
           },
         },
       ],

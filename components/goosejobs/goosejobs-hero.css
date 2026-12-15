@@ -1,0 +1,223 @@
+/*
+ * GooseJobs hero tokens (Tailwind v4).
+ * Import once from your global CSS:  @import "./components/goosejobs/goosejobs-hero.css";
+ * Colors map to the app's existing tokens; the headline font comes from next/font (fraunces.ts).
+ */
+@theme inline {
+  --color-gj-ink: var(--ink);
+  --color-gj-paper: var(--paper);
+  --color-gj-cream: #fbeed3;
+  --color-gj-muted: var(--stone);
+  --color-gj-line: var(--line);
+  --color-gj-accent: var(--brand-600);
+  --color-gj-accent-ink: var(--brand-700);
+  --color-gj-teal: var(--color-goose-teal);
+  --color-gj-teal-soft: var(--color-goose-teal-soft);
+
+  --animate-gj-marquee: gj-marquee 45s linear infinite;
+  --animate-gj-honk: gj-honk 7s ease-in-out infinite;
+  --animate-gj-in: gj-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-gj-fade: gj-fade 0.2s ease-out;
+  --animate-gj-banner: gj-banner 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes gj-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gj-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gj-banner {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* hide horizontal scrollbar on the mobile chapter rail */
+.gj-no-scrollbar {
+  scrollbar-width: none;
+}
+.gj-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* job-board slider */
+@keyframes gj-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* the goose honks every ~7s */
+@keyframes gj-honk {
+  0%,
+  62% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-8deg);
+  }
+  67% {
+    opacity: 1;
+    transform: scale(1.12) rotate(4deg);
+  }
+  71%,
+  86% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-4deg);
+  }
+}
+
+/* hero job-card streams: one evenly spaced column per side that drifts straight down
+   (a vertical marquee) and fades at the top and bottom of the lane */
+.gj-feed-lane {
+  /* long fade at the top so cards dissolve before they reach the nav */
+  mask-image: linear-gradient(180deg, transparent 0%, transparent 4%, #000 22%, #000 82%, transparent 100%);
+}
+.gj-feed-track {
+  animation: gj-feed-scroll 90s linear infinite;
+  will-change: transform;
+}
+.gj-feed-track--up {
+  animation-direction: reverse;
+  animation-duration: 110s;
+}
+@keyframes gj-feed-scroll {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gj-feed-track {
+    animation: none;
+    transform: translateY(72px);
+  }
+}
+
+/* ── FAQ: the answering goose (FaqSection.tsx) ─────────────────────────
+   Radix mounts the answer on open, so this plays once per open, alongside the
+   accordion's height animation. Reduced motion: no scale, it just appears. */
+@keyframes gj-faq-avatar-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.gj-faq-avatar {
+  transform-origin: 50% 60%;
+  animation: gj-faq-avatar-in 200ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gj-faq-avatar { animation: none; }
+}
+
+/* ── Tailor demo (BeforeAfterSection.tsx): fit short laptop screens ────
+   At full size heading → panel is ~675px; the space under the nav (--fit-h) is less on
+   short laptops. Shrink the panel in steps with `zoom` (re-lays out the text, so it stays
+   sharp; transform: scale would blur it). Desktop widths only; phones scroll normally.
+   Measured: 1366×768, 1280×720, 1280×650 all fit with these. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .gj-tailor-fit { zoom: 0.96; }
+}
+@media (min-width: 1024px) and (max-height: 740px) {
+  .gj-tailor-fit { zoom: 0.88; }
+}
+@media (min-width: 1024px) and (max-height: 670px) {
+  .gj-tailor-fit { zoom: 0.78; }
+}
+
+/* the red-pencil goose writing the cover letter (TailorDemo.tsx): only while the text types */
+@keyframes gj-pencil-write {
+  0%   { transform: rotate(-1.5deg) translateX(0); }
+  50%  { transform: rotate(1.5deg) translateX(1.5px); }
+  100% { transform: rotate(-1.5deg) translateX(0); }
+}
+.gj-pencil-write {
+  transform-origin: 50% 100%;
+  animation: gj-pencil-write 0.42s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gj-pencil-write { animation: none; }
+}
+
+/* goose badge (GooseHead.tsx): winking → quacking on hover / keyboard focus */
+.gj-goose-quack {
+  opacity: 0;
+}
+.gj-goose:hover .gj-goose-quack,
+.gj-quack:hover .gj-goose-quack,
+.gj-quack:focus-visible .gj-goose-quack,
+.gj-quack:has(:focus-visible) .gj-goose-quack,
+#start:has(button[type="submit"]:is(:hover, :focus-visible)) .gj-goose-quack {
+  opacity: 1;
+  animation: gj-quack-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.gj-goose:hover .gj-goose-idle,
+.gj-quack:hover .gj-goose-idle,
+.gj-quack:focus-visible .gj-goose-idle,
+.gj-quack:has(:focus-visible) .gj-goose-idle,
+#start:has(button[type="submit"]:is(:hover, :focus-visible)) .gj-goose-idle {
+  opacity: 0;
+}
+@keyframes gj-quack-pop {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+/* hero: the beak opens while the "honk!" bubble (gj-honk, 7 s) is up */
+.gj-goose-honkloop .gj-goose-quack {
+  animation: gj-quack-loop 7s step-end infinite;
+}
+.gj-goose-honkloop .gj-goose-idle {
+  animation: gj-idle-loop 7s step-end infinite;
+}
+@keyframes gj-quack-loop {
+  0% { opacity: 0; }
+  64% { opacity: 1; }
+  88% { opacity: 0; }
+}
+@keyframes gj-idle-loop {
+  0% { opacity: 1; }
+  64% { opacity: 0; }
+  88% { opacity: 1; }
+}
+.gj-goose-honkloop:hover .gj-goose-quack { animation: none; opacity: 1; }
+.gj-goose-honkloop:hover .gj-goose-idle { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .gj-goose-quack,
+  .gj-goose-honkloop .gj-goose-quack,
+  .gj-goose-honkloop .gj-goose-idle {
+    animation: none !important;
+  }
+}
+
+/* hero goose bubbles: three lines take turns, one per 7 s honk (Hero.tsx, negative delays).
+   Same pop as gj-honk, squeezed into the first third of a 21 s round. */
+.gj-say {
+  opacity: 0;
+  animation: gj-say 21s ease-in-out infinite;
+}
+@keyframes gj-say {
+  0%, 20.667% { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  22.333% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+  23.667%, 28.667% { opacity: 1; transform: scale(1) rotate(0deg); }
+  30.667%, 100% { opacity: 0; transform: scale(0.6) rotate(-4deg); }
+}

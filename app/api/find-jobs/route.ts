@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { proxyHeaders } from '@/lib/backend-auth';
 
 export async function POST(request: NextRequest) {
   const backendUrl = process.env.BACKEND_URL;
@@ -13,6 +14,7 @@ export async function POST(request: NextRequest) {
 
   const upstream = await fetch(`${backendUrl}/find-jobs/`, {
     method: 'POST',
+    headers: proxyHeaders(request),
     body: formData,
   });
 

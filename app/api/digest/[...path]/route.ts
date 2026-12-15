@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { proxyHeaders } from '@/lib/backend-auth'
 
 const backend = () => {
   const url = process.env.BACKEND_URL
@@ -15,9 +16,7 @@ async function handler(
   const { path } = await context.params
   const url = `${backend()}/digest/${path.join('/')}`
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  const cookieHeader = request.headers.get('cookie')
-  if (cookieHeader) headers['cookie'] = cookieHeader
+  const headers = proxyHeaders(request, { 'Content-Type': 'application/json' })
 
   let body: string | undefined
   if (request.method !== 'GET' && request.method !== 'HEAD') {
