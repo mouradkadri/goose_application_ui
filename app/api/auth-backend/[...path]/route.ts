@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { proxyHeaders } from '@/lib/backend-auth'
 
 const backend = () => {
   const url = process.env.BACKEND_URL
@@ -16,11 +17,8 @@ async function handler(
   const backendPath = path.join('/')
   const url = `${backend()}/auth/${backendPath}`
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-
-  // Forward existing auth cookies to the backend (for /refresh, /logout, /me)
-  const cookieHeader = request.headers.get('cookie')
-  if (cookieHeader) headers['cookie'] = cookieHeader
+  // Secret + client IP (login rate limit is per visitor) + auth cookies (/refresh, /logout, /me)
+  const headers = proxyHeaders(request, { 'Content-Type': 'application/json' })
 
   // DELETE /auth/me also removes data saved under this browser's anonymous session
   const sessionId = request.headers.get('x-session-id')

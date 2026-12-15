@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { hfAuthHeaders } from '@/lib/backend-auth'
+import { proxyHeaders } from '@/lib/backend-auth'
 
 const backend = () => {
   const url = process.env.BACKEND_URL
@@ -21,7 +21,7 @@ export async function PATCH(
     const body = await request.json()
     const upstream = await fetch(`${backend()}/jobs/${id}`, {
       method: 'PATCH',
-      headers: hfAuthHeaders(extra),
+      headers: proxyHeaders(request, extra),
       body: JSON.stringify(body),
     })
     const text = await upstream.text()
@@ -45,7 +45,7 @@ export async function DELETE(
 
     const upstream = await fetch(`${backend()}/jobs/${id}`, {
       method: 'DELETE',
-      headers: hfAuthHeaders(extra),
+      headers: proxyHeaders(request, extra),
     })
     const text = await upstream.text()
     if (!upstream.ok) return NextResponse.json({ error: text }, { status: upstream.status })

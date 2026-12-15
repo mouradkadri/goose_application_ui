@@ -33,7 +33,9 @@ function GooseFormation({ className = "" }: { className?: string }) {
 function LoginForm({ onActiveChange }: { onActiveChange: (v: boolean) => void }) {
   const router = useRouter()
   const params = useSearchParams()
-  const from = params.get('from') || '/workspace'
+  // Only same-site paths: "//evil.com" or "https://…" would send users off the site.
+  const rawFrom = params.get('from') || ''
+  const from = rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.startsWith('/\\') ? rawFrom : '/workspace'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

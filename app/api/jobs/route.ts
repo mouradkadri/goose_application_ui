@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { hfAuthHeaders } from '@/lib/backend-auth'
+import { proxyHeaders } from '@/lib/backend-auth'
 
 const backend = () => {
   const url = process.env.BACKEND_URL
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const upstream = await fetch(`${backend()}/jobs/`, {
       method: 'POST',
-      headers: hfAuthHeaders(extra),
+      headers: proxyHeaders(request, extra),
       body: JSON.stringify(body),
     })
     const text = await upstream.text()
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     if (offset) params.set('offset', offset)
     const qs = params.toString()
 
-    const upstream = await fetch(`${backend()}/jobs/${qs ? `?${qs}` : ''}`, { headers: hfAuthHeaders(extra) })
+    const upstream = await fetch(`${backend()}/jobs/${qs ? `?${qs}` : ''}`, { headers: proxyHeaders(request, extra) })
     const text = await upstream.text()
     if (!upstream.ok) return NextResponse.json({ error: text }, { status: upstream.status })
     return new NextResponse(text, { status: 200, headers: { 'Content-Type': 'application/json' } })
