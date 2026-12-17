@@ -54,7 +54,7 @@ export default function LandingPage() {
             </div>
             <ul className="mt-6 space-y-2.5 text-[15px] leading-snug text-ink-soft short:mt-5">
               <li>5 job searches a month</li>
-              <li>10 AI documents a month: cover letters, tailored resumes, fit analyses, interview prep</li>
+              <li>10 AI documents a month, up to 3 a day: cover letters, tailored resumes, fit analyses, interview prep</li>
               <li>Application pipeline (kanban + list)</li>
               <li>Daily digest for 1 location</li>
             </ul>
@@ -79,7 +79,7 @@ export default function LandingPage() {
             <p className="mt-6 text-[15px] font-semibold text-ink short:mt-5">Everything in Free, plus:</p>
             <ul className="mt-2.5 space-y-2.5 text-[15px] leading-snug text-ink-soft">
               <li>Unlimited job searches</li>
-              <li>Unlimited AI documents</li>
+              <li>Up to 30 AI documents a day</li>
               <li>Daily digest for up to 5 locations</li>
             </ul>
             <div className="mt-auto pt-8">

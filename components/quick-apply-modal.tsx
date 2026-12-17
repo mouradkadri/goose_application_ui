@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { CopilotJob, STATUS_COLORS } from "@/types/copilot-job"
 import { ExternalLink, ChevronRight, SkipForward, CheckCircle2, MapPin, Banknote, FileText, FileDown, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { readError } from "@/lib/api-error"
 import { toast } from "sonner"
 import { renderResumePdf, renderCoverLetterPdf } from "@/lib/doc-export-pdf"
 import { downloadBlob, safeFilename } from "@/lib/doc-export"
@@ -68,12 +69,12 @@ export function QuickApplyModal({ jobs, onApplied, onClose }: QuickApplyModalPro
           company: job.company,
         }),
       })
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) throw new Error(await readError(res))
       const data = await res.json() as { cover_letter: string }
       const blob = await renderCoverLetterPdf(data.cover_letter, { company: job.company, jobTitle: job.title })
       downloadBlob(blob, safeFilename(job.company, job.title) + "_cover_letter.pdf")
     } catch (e) {
-      toast.error("Cover letter generation failed")
+      toast.error(e instanceof Error && e.message ? e.message : "The cover letter couldn't be written. Try again.")
       console.error(e)
     } finally {
       setCvLoading(false)
@@ -96,12 +97,12 @@ export function QuickApplyModal({ jobs, onApplied, onClose }: QuickApplyModalPro
           company: job.company,
         }),
       })
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) throw new Error(await readError(res))
       const data = await res.json() as { resume: Parameters<typeof renderResumePdf>[0] }
       const blob = await renderResumePdf(data.resume)
       downloadBlob(blob, safeFilename(job.company, job.title) + "_resume.pdf")
     } catch (e) {
-      toast.error("Resume generation failed")
+      toast.error(e instanceof Error && e.message ? e.message : "The résumé couldn't be written. Try again.")
       console.error(e)
     } finally {
       setResumeLoading(false)

@@ -5,15 +5,15 @@ import { CheckCircle2, Zap, ArrowRight } from "lucide-react"
 
 const FREE_FEATURES = [
   "AI-ranked job search (5 searches/month)",
-  "10 AI document generations/month",
+  "10 AI documents a month (up to 3 a day)",
   "Application pipeline (kanban + list)",
   "1 digest location",
   "Cover letters & resume suggestions",
 ]
 
 const PRO_FEATURES = [
-  "Unlimited AI job searches",
-  "Unlimited AI document generations",
+  "Unlimited job searches",
+  "Up to 30 AI documents a day",
   "Application pipeline (kanban + list)",
   "Up to 5 digest locations",
   "Cover letters & resume suggestions",
@@ -108,7 +108,7 @@ export default function PricingPage() {
                 <span className="text-[14px] text-stone">/month</span>
               </div>
               <p className="text-[13px] text-stone mt-2 leading-relaxed">
-                Unlimited everything. Best for active job seekers.
+                Everything, with room to apply every day.
               </p>
             </div>
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { upstreamError } from '@/lib/api-error'
 import { proxyHeaders } from '@/lib/backend-auth'
 
 // POST /api/generate/outreach/ → /generate/outreach/
@@ -12,6 +13,6 @@ export async function POST(request: NextRequest) {
     body: JSON.stringify(body),
   })
   const text = await upstream.text()
-  if (!upstream.ok) return NextResponse.json({ error: text }, { status: upstream.status })
+  if (!upstream.ok) return upstreamError(text, upstream.status)
   return new NextResponse(text, { status: 200, headers: { 'Content-Type': 'application/json' } })
 }

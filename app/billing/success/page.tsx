@@ -46,7 +46,7 @@ export default function BillingSuccessPage() {
           You&apos;re on Pro!
         </h1>
         <p className="text-[14px] text-leather-ink-soft/80 mt-3 leading-relaxed max-w-[280px]">
-          Unlimited job searches and AI generations, every month.
+          Unlimited job searches and up to 30 AI documents a day.
         </p>
 
         <div className="w-full h-px bg-leather-line my-6 opacity-30" />

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { upstreamError } from '@/lib/api-error'
 import { proxyHeaders } from '@/lib/backend-auth'
 
 const backend = () => {
@@ -25,7 +26,7 @@ export async function PATCH(
       body: JSON.stringify(body),
     })
     const text = await upstream.text()
-    if (!upstream.ok) return NextResponse.json({ error: text }, { status: upstream.status })
+    if (!upstream.ok) return upstreamError(text, upstream.status)
     return new NextResponse(text, { status: 200, headers: { 'Content-Type': 'application/json' } })
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 500 })
@@ -48,7 +49,7 @@ export async function DELETE(
       headers: proxyHeaders(request, extra),
     })
     const text = await upstream.text()
-    if (!upstream.ok) return NextResponse.json({ error: text }, { status: upstream.status })
+    if (!upstream.ok) return upstreamError(text, upstream.status)
     return new NextResponse(text, { status: 200, headers: { 'Content-Type': 'application/json' } })
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 500 })

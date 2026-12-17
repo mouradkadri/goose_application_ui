@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { upstreamError } from '@/lib/api-error'
 import { hfAuthHeaders } from '@/lib/backend-auth'
 
 // GET /api/browse/ → /browse/
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
       signal: AbortSignal.timeout(45_000),
     })
     const text = await upstream.text()
-    if (!upstream.ok) return NextResponse.json({ error: text }, { status: upstream.status })
+    if (!upstream.ok) return upstreamError(text, upstream.status)
     return new NextResponse(text, { status: 200, headers: { 'Content-Type': 'application/json' } })
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)

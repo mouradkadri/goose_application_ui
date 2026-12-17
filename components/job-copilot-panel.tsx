@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
+import { readError } from "@/lib/api-error"
 import {
   FileText, Mail, Users, BarChart2, Building2, Send, DollarSign,
   Zap, ExternalLink, Trash2, ChevronDown, ChevronUp, Copy, Check,
@@ -217,16 +218,13 @@ function useGenerate(endpoint: string, job: CopilotJob, masterResumeText: string
           relevance_score: job.matchScore !== undefined ? job.matchScore / 100 : null,
         }),
       })
-      if (!res.ok) {
-        const text = await res.text()
-        throw new Error(text)
-      }
+      if (!res.ok) throw new Error(await readError(res))
       const data = await res.json()
       setState('idle')
       return data
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Unknown error'
-      setError(msg.slice(0, 200))
+      setError(msg.slice(0, 240))
       setState('error')
       return null
     }

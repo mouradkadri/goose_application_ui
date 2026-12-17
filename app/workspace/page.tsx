@@ -24,6 +24,7 @@ import { PipelineChart } from "@/components/pipeline-chart"
 import { GooseLoader } from "@/components/goose-loader"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
+import { readError } from "@/lib/api-error"
 
 type NewJob = Omit<CopilotJob, 'id' | 'addedAt' | 'aiContent'>
 type RawApiJob = StoreRawApiJob
@@ -208,7 +209,7 @@ export default function WorkspacePage() {
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkProgress, setBulkProgress] = useState<{ current: number; total: number; type: string } | null>(null)
-  const [bulkDone, setBulkDone] = useState<{ count: number; type: string } | null>(null)
+  const [bulkDone, setBulkDone] = useState<{ count: number; total: number; failed: number; type: string; stopped: string | null } | null>(null)
 
   // Board toolbar / filter state
   const [boardFilters, setBoardFilters] = useState<BoardFilters>(DEFAULT_FILTERS)
@@ -507,7 +508,10 @@ export default function WorkspacePage() {
     setBulkProgress({ current: 0, total: targets.length, type: label })
     setBulkDone(null)
 
-    for (let i = 0; i < targets.length; i++) {
+    let done = 0
+    let failed = 0
+    let stopped: string | null = null
+    for (let i = 0; i < targets.length && !stopped; i++) {
       const job = targets[i]
       setBulkProgress({ current: i + 1, total: targets.length, type: label })
       const body = {
@@ -517,6 +521,7 @@ export default function WorkspacePage() {
         company: job.company,
         relevance_score: job.matchScore ?? 50,
       }
+      let ok = true
       try {
         if (type === 'cover-letter' || type === 'both') {
           const r = await fetch('/api/generate/cover-letter/', {
@@ -527,9 +532,13 @@ export default function WorkspacePage() {
           if (r.ok) {
             const d = await r.json() as { cover_letter?: string }
             if (d.cover_letter) copilotStore.updateAiContent(job.id, { coverLetter: d.cover_letter })
+          } else {
+            ok = false
+            // out of AI requests for today: the rest would fail the same way
+            if (r.status === 429 || r.status === 401) stopped = await readError(r)
           }
         }
-        if (type === 'resume' || type === 'both') {
+        if (!stopped && (type === 'resume' || type === 'both')) {
           const r = await fetch('/api/generate/tailored-resume/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -538,14 +547,21 @@ export default function WorkspacePage() {
           if (r.ok) {
             const d = await r.json() as { suggestions?: string }
             if (d.suggestions) copilotStore.updateAiContent(job.id, { tailoredResume: d.suggestions })
+          } else {
+            ok = false
+            if (r.status === 429 || r.status === 401) stopped = await readError(r)
           }
         }
-      } catch { /* skip failed job, continue */ }
+      } catch {
+        ok = false
+      }
+      if (ok) done++
+      else failed++
     }
 
     refreshJobs()
     setBulkProgress(null)
-    setBulkDone({ count: targets.length, type: label })
+    setBulkDone({ count: done, total: targets.length, failed, type: label, stopped })
     setSelectedIds(new Set())
     setSelectionMode(false)
   }, [jobs, selectedIds, masterResumeText])
@@ -1227,10 +1243,26 @@ export default function WorkspacePage() {
 
               {/* Bulk done banner */}
               {bulkDone && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-md text-[13px] text-emerald-700 font-medium">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  {bulkDone.type} generated for {bulkDone.count} {bulkDone.count === 1 ? 'job' : 'jobs'}
-                  <button onClick={() => setBulkDone(null)} aria-label="Dismiss" className="ml-1 text-emerald-500 hover:text-emerald-700">
+                <div
+                  role="status"
+                  className={cn(
+                    "absolute top-3 left-1/2 -translate-x-1/2 z-20 flex max-w-[min(36rem,calc(100%-1.5rem))] items-start gap-2 px-4 py-2 border rounded-md text-[13px] font-medium",
+                    bulkDone.failed === 0 && !bulkDone.stopped
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                      : "bg-amber-50 border-amber-200 text-amber-800",
+                  )}
+                >
+                  {bulkDone.failed === 0 && !bulkDone.stopped
+                    ? <CheckCircle2 className="mt-px h-4 w-4 shrink-0" />
+                    : <AlertTriangle className="mt-px h-4 w-4 shrink-0" />}
+                  <span>
+                    {bulkDone.failed === 0 && !bulkDone.stopped
+                      ? `${bulkDone.type} generated for ${bulkDone.count} ${bulkDone.count === 1 ? 'job' : 'jobs'}`
+                      : `${bulkDone.type} generated for ${bulkDone.count} of ${bulkDone.total} jobs.`}
+                    {bulkDone.stopped && <span className="block font-normal">{bulkDone.stopped}</span>}
+                    {!bulkDone.stopped && bulkDone.failed > 0 && <span className="block font-normal">The rest didn&apos;t go through. Try them again in a minute.</span>}
+                  </span>
+                  <button onClick={() => setBulkDone(null)} aria-label="Dismiss" className="ml-1 opacity-70 hover:opacity-100">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
