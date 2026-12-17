@@ -1,13 +1,24 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useAfterPageIdle } from "./useDeferredLoad";
 
 // The Remotion player only runs in the browser — load it client-side and show the
 // static poster (same frame, same size) until it's ready, so there's no layout shift.
-export const HeroDemoLazy = dynamic(() => import("./HeroDemo").then((m) => m.HeroDemo), {
+const HeroDemoPlayer = dynamic(() => import("./HeroDemo").then((m) => m.HeroDemo), {
   ssr: false,
   loading: () => <PosterFallback />,
 });
+
+/**
+ * The poster is the first frame, so visitors see the same picture either way. The
+ * player (~500 KB of JS) only starts loading once the page has loaded and is idle,
+ * or on the first tap/key, so it doesn't block the page from becoming usable.
+ */
+export function HeroDemoLazy() {
+  const ready = useAfterPageIdle();
+  return ready ? <HeroDemoPlayer /> : <PosterFallback />;
+}
 
 function PosterFallback() {
   return (

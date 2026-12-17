@@ -37,3 +37,7 @@ pnpm-debug.log*
 *.sw?
 # build cache
 tsconfig.tsbuildinfo
+
+# Claude Code local state and stray shell output
+.claude/
+/=*
