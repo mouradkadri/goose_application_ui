@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
+import { BILLING_ENABLED, PRO_WAITLIST_MAILTO } from "@/lib/billing"
 
 type WorkStyle = "Remote" | "Hybrid" | "On-site" | "Open to all"
 type Seniority = "Junior" | "Mid-level" | "Senior" | "Lead" | "Any"
@@ -731,7 +732,11 @@ export function SettingsPanel({ jobs, onClearWorkspace }: SettingsPanelProps) {
                 </div>
               )}
 
-              {usage.plan === 'free' ? (
+              {usage.plan === 'free' && !BILLING_ENABLED ? (
+                <Button asChild size="sm" variant="outline" className="gap-1.5 text-[12px] h-8">
+                  <a href={PRO_WAITLIST_MAILTO}><Zap className="h-3.5 w-3.5" /> Join the Pro waitlist</a>
+                </Button>
+              ) : usage.plan === 'free' ? (
                 <Button
                   size="sm"
                   disabled={billingLoading}

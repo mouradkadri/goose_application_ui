@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { BILLING_ENABLED, PRO_WAITLIST_MAILTO } from "@/lib/billing"
 import Image from "next/image"
 import { CheckCircle2, Zap, ArrowRight } from "lucide-react"
 
@@ -121,11 +122,11 @@ export default function PricingPage() {
             </ul>
 
             <a
-              href="mailto:hello@goosejobs.app?subject=GooseJobs%20Pro%20waitlist&body=Hi%2C%20I%27d%20like%20to%20join%20the%20Pro%20waitlist."
+              href={BILLING_ENABLED ? "/register?plan=pro" : PRO_WAITLIST_MAILTO}
               className="flex items-center justify-center gap-2 h-10 px-4 rounded-md bg-brand-600 hover:bg-brand-700 text-[13px] font-semibold text-white transition-colors"
             >
               <Zap className="h-3.5 w-3.5" />
-              Join Pro waitlist
+              {BILLING_ENABLED ? "Start Pro" : "Join Pro waitlist"}
             </a>
           </div>
 

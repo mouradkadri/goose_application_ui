@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { BILLING_ENABLED, PRO_WAITLIST_MAILTO } from "@/lib/billing"
 import { GooseHead } from "@/components/goosejobs/GooseHead";
 import { AnnouncementBar } from "@/components/goosejobs/AnnouncementBar"
 import { BeforeAfterSection } from "@/components/goosejobs/BeforeAfterSection"
@@ -83,10 +84,10 @@ export default function LandingPage() {
             </ul>
             <div className="mt-auto pt-8">
               <Link
-                href="/register?plan=pro"
+                href={BILLING_ENABLED ? "/register?plan=pro" : PRO_WAITLIST_MAILTO}
                 className="group flex h-12 max-sm:h-14 max-sm:text-[16px] items-center justify-center gap-2 rounded-xl sticker-btn bg-brand-600 px-4 text-[15px] font-bold text-white hover:bg-brand-700"
               >
-                Start Pro
+                {BILLING_ENABLED ? "Start Pro" : "Join the Pro waitlist"}
                 <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
               </Link>
             </div>

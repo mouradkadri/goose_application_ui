@@ -15,7 +15,8 @@ async function handler(
 ) {
   const { path } = await context.params
   const backendPath = path.join('/')
-  const url = `${backend()}/auth/${backendPath}`
+  // keep the query string: GET /auth/verify-email?token=… needs it
+  const url = `${backend()}/auth/${backendPath}${request.nextUrl.search}`
 
   // Secret + client IP (login rate limit is per visitor) + auth cookies (/refresh, /logout, /me)
   const headers = proxyHeaders(request, { 'Content-Type': 'application/json' })

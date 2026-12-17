@@ -9,18 +9,20 @@ export async function GET(
 ) {
   const { provider } = await context.params
   const backend = process.env.BACKEND_URL
-  if (!backend) return NextResponse.json({ error: 'BACKEND_URL not set' }, { status: 500 })
+  // Any failure here goes back to the sign-in page with a message, never to a JSON error page.
+  const failed = () => NextResponse.redirect(new URL('/login?error=oauth_unavailable', request.url))
+  if (!backend) return failed()
 
   let upstream: Response
   try {
     upstream = await fetch(`${backend}/auth/${provider}`, { redirect: 'manual', headers: proxyHeaders(request) })
-  } catch (err) {
-    return NextResponse.json({ error: String(err) }, { status: 502 })
+  } catch {
+    return failed()
   }
 
   const location = upstream.headers.get('location')
   if (!location || upstream.status < 300 || upstream.status >= 400) {
-    return NextResponse.json({ error: 'OAuth init failed' }, { status: 500 })
+    return failed()
   }
 
   const res = NextResponse.redirect(location, { status: upstream.status })

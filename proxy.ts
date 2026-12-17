@@ -2,10 +2,14 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { proxyHeaders } from '@/lib/backend-auth'
+import { safePath } from '@/lib/safe-path'
 
 // Only the signed-in app is gated. Everything else (landing, auth pages, legal,
 // assets) passes through, so a mistyped URL reaches app/not-found.tsx.
 const PROTECTED_PREFIXES = ['/workspace', '/job-tracker']
+
+// Sign-in pages: someone already signed in is sent on to the app instead.
+const AUTH_PAGES = ['/login', '/register']
 
 // API routes that handle auth themselves: never refresh tokens in front of them.
 const AUTH_API_PREFIXES = ['/api/auth-backend', '/api/auth', '/api/oauth']
@@ -91,6 +95,16 @@ function withRefreshedCookies(request: NextRequest, setCookies: string[]): Heade
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // Only a valid access token counts here (no refresh), so a stale session still sees the form.
+  if (AUTH_PAGES.includes(pathname)) {
+    if (request.cookies.get('gj_token') && (await hasValidAccess(request))) {
+      const to = safePath(request.nextUrl.searchParams.get('from'), '/workspace')
+      return NextResponse.redirect(new URL(to, request.url))
+    }
+    return NextResponse.next()
+  }
+
   const isPage = matches(pathname, PROTECTED_PREFIXES)
   const isDataApi = pathname.startsWith('/api/') && !matches(pathname, AUTH_API_PREFIXES)
   if (!isPage && !isDataApi) return NextResponse.next()

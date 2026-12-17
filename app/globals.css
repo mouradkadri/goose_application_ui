@@ -364,3 +364,10 @@ html:has(.landing) {
     right: min(0px, calc(50% - 22px));
   }
 }
+
+/* goose avatar with a turning ring: sign-in callback + onboarding search (components/auth/GooseWorking) */
+@keyframes gj-orbit { to { transform: rotate(360deg); } }
+.gj-orbit { animation: gj-orbit 1.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .gj-orbit { animation-duration: 6s; }
+}
